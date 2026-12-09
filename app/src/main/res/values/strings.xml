@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KINETIC</string>
+    <string name="widget_name">KINETIC Flywheel</string>
+    <string name="widget_description">Track your Momentum Flywheel RPM, next unlocked milestone node, and ignite Focus Mode in one tap.</string>
+</resources>

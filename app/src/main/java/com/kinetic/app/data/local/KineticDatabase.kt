@@ -21,7 +21,7 @@ import com.kinetic.app.data.local.entity.UnlockedRelicEntity
         FocusSessionEntity::class,
         UnlockedRelicEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(KineticConverters::class)

@@ -47,17 +47,14 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Custom Jetpack Compose [Modifier] implementing real-time 3D card perspective tilt and
- * dynamic metallic specular light reflection driven by [SensorManager] gyroscope/rotation data.
- *
- * Also supports direct finger-drag tilt override so users on emulators or flat desks can inspect
- * the holographic glare smoothly.
+ * Custom [Modifier] applying subtle, realistic 3D perspective tilt and brushed-metal specular sheen
+ * driven by device gyroscope/accelerometer data (with smooth drag fallback).
  */
 fun Modifier.gyroscope3DRelic(
     tilt: TiltReading,
     primaryGlint: Color,
     secondaryGlint: Color,
-    maxTiltDegrees: Float = 16f,
+    maxTiltDegrees: Float = 12f,
     enableTouchTiltFallback: Boolean = true
 ): Modifier = composed {
     var touchPitch by remember { mutableFloatStateOf(0f) }
@@ -79,8 +76,8 @@ fun Modifier.gyroscope3DRelic(
                 }
             ) { change, dragAmount ->
                 change.consume()
-                touchRoll = (touchRoll + dragAmount.x / 180f).coerceIn(-1f, 1f)
-                touchPitch = (touchPitch - dragAmount.y / 180f).coerceIn(-1f, 1f)
+                touchRoll = (touchRoll + dragAmount.x / 200f).coerceIn(-1f, 1f)
+                touchPitch = (touchPitch - dragAmount.y / 200f).coerceIn(-1f, 1f)
             }
         }
     } else {
@@ -92,43 +89,41 @@ fun Modifier.gyroscope3DRelic(
         .graphicsLayer {
             rotationX = effectivePitch * maxTiltDegrees
             rotationY = effectiveRoll * maxTiltDegrees
-            cameraDistance = 14f * density
+            cameraDistance = 16f * density
         }
         .drawWithContent {
             drawContent()
 
-            // Dynamic specular glare band shifting across the card surface with physical tilt
+            // Soft realistic brushed-aluminum specular light highlight
             val lightCenter = Offset(
-                x = size.width * (0.5f + effectiveRoll * 0.58f),
-                y = size.height * (0.5f - effectivePitch * 0.58f)
+                x = size.width * (0.5f + effectiveRoll * 0.55f),
+                y = size.height * (0.5f - effectivePitch * 0.55f)
             )
-            val sheenRadius = size.maxDimension * 0.85f
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.22f),
-                        primaryGlint.copy(alpha = 0.14f),
-                        secondaryGlint.copy(alpha = 0.08f),
+                        Color.White.copy(alpha = 0.12f),
+                        primaryGlint.copy(alpha = 0.05f),
                         Color.Transparent
                     ),
                     center = lightCenter,
-                    radius = sheenRadius
+                    radius = size.maxDimension * 0.85f
                 ),
                 blendMode = BlendMode.Screen
             )
 
-            // Crisp diagonal anisotropic brushed-metal reflection streak
-            val streakShift = (effectiveRoll - effectivePitch) * size.width * 0.45f
+            // Subtle diagonal brushed satin band
+            val streakShift = (effectiveRoll - effectivePitch) * size.width * 0.4f
             drawRect(
                 brush = Brush.linearGradient(
                     colors = listOf(
                         Color.Transparent,
-                        Color.White.copy(alpha = 0.11f),
-                        secondaryGlint.copy(alpha = 0.08f),
+                        Color.White.copy(alpha = 0.06f),
+                        secondaryGlint.copy(alpha = 0.03f),
                         Color.Transparent
                     ),
-                    start = Offset(streakShift - size.width * 0.25f, 0f),
-                    end = Offset(streakShift + size.width * 0.45f, size.height)
+                    start = Offset(streakShift - size.width * 0.2f, 0f),
+                    end = Offset(streakShift + size.width * 0.4f, size.height)
                 ),
                 blendMode = BlendMode.Plus
             )
@@ -136,8 +131,7 @@ fun Modifier.gyroscope3DRelic(
 }
 
 /**
- * Collectible 3D Milestone Artifact Card rendered with geometric blueprint vector sculpture
- * and real-time gyroscope tilt/glare via [Modifier.gyroscope3DRelic].
+ * Refined matte anodized metal Milestone Badge Card with gyroscope 3D tilt & subtle satin sheen.
  */
 @Composable
 fun GyroscopeRelicCard(
@@ -147,12 +141,12 @@ fun GyroscopeRelicCard(
 ) {
     val primaryColor = Color(relic.primaryColorHex)
     val secondaryColor = Color(relic.secondaryColorHex)
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(250.dp)
+            .height(216.dp)
             .gyroscope3DRelic(
                 tilt = tilt,
                 primaryGlint = primaryColor,
@@ -162,56 +156,44 @@ fun GyroscopeRelicCard(
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        KineticColors.ElevatedGlass,
-                        KineticColors.Obsidian,
-                        KineticColors.CharcoalSurface
+                        Color(0xFF232326),
+                        Color(0xFF19191B),
+                        Color(0xFF1F1F22)
                     )
                 )
             )
-            .border(
-                width = 1.2.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        primaryColor.copy(alpha = 0.9f),
-                        KineticColors.BlueprintBorder,
-                        secondaryColor.copy(alpha = 0.9f)
-                    )
-                ),
-                shape = shape
-            )
+            .border(1.dp, KineticColors.BlueprintBorder, shape)
             .padding(18.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Telemetry Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 KineticTelemetryTag(
-                    text = "${relic.rarityTier.label} · ${relic.archetype.label.uppercase()}",
+                    text = "${relic.rarityTier.label} · ${relic.archetype.label}",
                     accentColor = primaryColor
                 )
                 Text(
                     text = "${relic.rpmAtUnlock} RPM",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = secondaryColor
+                    style = MaterialTheme.typography.labelSmall,
+                    color = KineticColors.TextSecondary
                 )
             }
 
-            // Center Geometric Relic Sculpture with subtle parallax offset
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.size(134.dp)) {
-                    val parallax = Offset(tilt.roll * 10f, -tilt.pitch * 10f)
-                    drawRelicArchetypeGeometry(
+                Canvas(modifier = Modifier.size(104.dp)) {
+                    val parallax = Offset(tilt.roll * 7f, -tilt.pitch * 7f)
+                    drawMinimalEmblem(
                         archetype = relic.archetype,
                         primary = primaryColor,
                         secondary = secondaryColor,
@@ -220,25 +202,24 @@ fun GyroscopeRelicCard(
                 }
             }
 
-            // Bottom Engraving & Inscription
             Column {
                 Text(
                     text = relic.title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     color = KineticColors.TextPrimary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = relic.inscription,
                     style = MaterialTheme.typography.labelSmall,
-                    color = KineticColors.TextSecondary
+                    color = KineticColors.TextMuted
                 )
             }
         }
     }
 }
 
-private fun DrawScope.drawRelicArchetypeGeometry(
+private fun DrawScope.drawMinimalEmblem(
     archetype: RelicArchetype,
     primary: Color,
     secondary: Color,
@@ -248,100 +229,68 @@ private fun DrawScope.drawRelicArchetypeGeometry(
     val cFront = c + parallax
     val r = size.minDimension * 0.42f
 
-    // Ambient energy halo behind the artifact
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(primary.copy(alpha = 0.28f), Color.Transparent),
-            center = cFront,
-            radius = r * 1.3f
-        ),
-        radius = r * 1.3f,
-        center = cFront
-    )
-
     when (archetype) {
         RelicArchetype.OCTAHEDRON_PRISM -> {
-            val outer = polygonPath(c, r, 6, -90f)
-            val inner = polygonPath(cFront, r * 0.62f, 4, 0f)
-            drawPath(outer, color = secondary.copy(alpha = 0.7f), style = Stroke(2.2f))
-            drawPath(inner, brush = Brush.linearGradient(listOf(primary, secondary)), style = Stroke(3f))
-            // Facet ribs connecting outer hexagon to inner prism apexes
+            drawPath(polygonPath(c, r, 6, -90f), color = secondary.copy(alpha = 0.55f), style = Stroke(1.6f))
+            drawPath(polygonPath(cFront, r * 0.58f, 4, 0f), color = primary, style = Stroke(2f))
             for (i in 0 until 6) {
                 val angle = Math.toRadians((-90f + i * 60f).toDouble())
                 val vx = c.x + (r * cos(angle)).toFloat()
                 val vy = c.y + (r * sin(angle)).toFloat()
-                drawLine(primary.copy(alpha = 0.55f), Offset(vx, vy), cFront, strokeWidth = 1.6f)
+                drawLine(secondary.copy(alpha = 0.35f), Offset(vx, vy), cFront, strokeWidth = 1.1f)
             }
-            drawCircle(Color.White, radius = 4f, center = cFront)
+            drawCircle(primary, radius = 3f, center = cFront)
         }
 
         RelicArchetype.TORUS_REACTOR -> {
-            drawCircle(secondary.copy(alpha = 0.55f), radius = r, center = c, style = Stroke(2.5f))
-            drawCircle(primary, radius = r * 0.72f, center = cFront, style = Stroke(5f))
-            drawCircle(secondary, radius = r * 0.36f, center = cFront, style = Stroke(2.5f))
-            for (i in 0 until 12) {
-                val a = Math.toRadians(i * 30.0)
-                val p1 = Offset(c.x + (r * 0.78f * cos(a)).toFloat(), c.y + (r * 0.78f * sin(a)).toFloat())
-                val p2 = Offset(c.x + (r * 1.02f * cos(a)).toFloat(), c.y + (r * 1.02f * sin(a)).toFloat())
-                drawLine(primary.copy(alpha = 0.8f), p1, p2, strokeWidth = 2f, cap = StrokeCap.Round)
-            }
+            drawCircle(secondary.copy(alpha = 0.45f), radius = r, center = c, style = Stroke(1.6f))
+            drawCircle(primary, radius = r * 0.68f, center = cFront, style = Stroke(3f))
+            drawCircle(secondary.copy(alpha = 0.7f), radius = r * 0.32f, center = cFront, style = Stroke(1.5f))
         }
 
         RelicArchetype.HEX_CIRCUIT -> {
-            drawPath(polygonPath(c, r, 6, 30f), color = primary, style = Stroke(2.8f))
-            drawPath(polygonPath(cFront, r * 0.68f, 6, 30f), color = secondary, style = Stroke(2f))
-            drawPath(polygonPath(cFront, r * 0.34f, 6, 0f), color = primary.copy(alpha = 0.8f))
+            drawPath(polygonPath(c, r, 6, 30f), color = primary, style = Stroke(2f))
+            drawPath(polygonPath(cFront, r * 0.64f, 6, 30f), color = secondary.copy(alpha = 0.75f), style = Stroke(1.5f))
+            drawCircle(primary, radius = 3.5f, center = cFront)
         }
 
         RelicArchetype.CHRONO_ASTROLABE -> {
-            drawCircle(primary.copy(alpha = 0.85f), radius = r, center = c, style = Stroke(2.2f))
-            drawCircle(secondary.copy(alpha = 0.75f), radius = r * 0.76f, center = cFront, style = Stroke(2f))
-            // Astrolabe ecliptic crosshairs
-            drawLine(primary, Offset(c.x - r, c.y), Offset(c.x + r, c.y), 1.6f)
-            drawLine(primary, Offset(c.x, c.y - r), Offset(c.x, c.y + r), 1.6f)
-            drawPath(polygonPath(cFront, r * 0.52f, 3, -90f), color = secondary, style = Stroke(2.6f))
-            drawPath(polygonPath(cFront, r * 0.52f, 3, 90f), color = primary, style = Stroke(2.6f))
+            drawCircle(primary.copy(alpha = 0.8f), radius = r, center = c, style = Stroke(1.6f))
+            drawCircle(secondary.copy(alpha = 0.55f), radius = r * 0.74f, center = cFront, style = Stroke(1.4f))
+            drawLine(secondary.copy(alpha = 0.5f), Offset(c.x - r, c.y), Offset(c.x + r, c.y), 1.2f)
+            drawLine(secondary.copy(alpha = 0.5f), Offset(c.x, c.y - r), Offset(c.x, c.y + r), 1.2f)
+            drawPath(polygonPath(cFront, r * 0.45f, 4, 0f), color = primary, style = Stroke(1.8f))
         }
 
         RelicArchetype.QUANTUM_LATTICE -> {
-            val step = r * 0.55f
+            val step = r * 0.54f
             for (gx in -1..1) {
                 for (gy in -1..1) {
                     val pt = Offset(cFront.x + gx * step, cFront.y + gy * step)
                     drawCircle(
                         color = if ((gx + gy) % 2 == 0) primary else secondary,
-                        radius = 4.5f,
+                        radius = 3.2f,
                         center = pt
                     )
                     if (gx < 1) {
-                        drawLine(
-                            primary.copy(alpha = 0.45f),
-                            pt,
-                            Offset(pt.x + step, pt.y),
-                            1.5f
-                        )
+                        drawLine(secondary.copy(alpha = 0.35f), pt, Offset(pt.x + step, pt.y), 1.2f)
                     }
                     if (gy < 1) {
-                        drawLine(
-                            secondary.copy(alpha = 0.45f),
-                            pt,
-                            Offset(pt.x, pt.y + step),
-                            1.5f
-                        )
+                        drawLine(secondary.copy(alpha = 0.35f), pt, Offset(pt.x, pt.y + step), 1.2f)
                     }
                 }
             }
         }
 
         RelicArchetype.SOLAR_GYRO -> {
-            drawCircle(primary, radius = r * 0.28f, center = cFront)
+            drawCircle(primary, radius = r * 0.20f, center = cFront)
             for (ring in 1..3) {
-                val rr = r * (0.45f + ring * 0.18f)
+                val rr = r * (0.44f + ring * 0.18f)
                 drawCircle(
-                    color = if (ring % 2 == 0) primary else secondary,
+                    color = if (ring == 2) primary else secondary.copy(alpha = 0.5f),
                     radius = rr,
-                    center = Offset(c.x + parallax.x * ring * 0.4f, c.y + parallax.y * ring * 0.4f),
-                    style = Stroke(2f)
+                    center = Offset(c.x + parallax.x * ring * 0.35f, c.y + parallax.y * ring * 0.35f),
+                    style = Stroke(1.5f, cap = StrokeCap.Round)
                 )
             }
         }

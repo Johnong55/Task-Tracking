@@ -1,5 +1,7 @@
 package com.kinetic.app.ui.screens.focus
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,20 +14,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kinetic.app.domain.model.AmbientSoundscape
+import com.kinetic.app.ui.components.FocusVisualizerMode
 import com.kinetic.app.ui.components.HapticRotaryDial
 import com.kinetic.app.ui.components.KineticFocusVisualizer
 import com.kinetic.app.ui.theme.BlueprintGridBackdrop
 import com.kinetic.app.ui.theme.BlueprintPanel
 import com.kinetic.app.ui.theme.KineticColors
+import com.kinetic.app.ui.theme.KineticSegmentedToggle
 import com.kinetic.app.ui.theme.KineticTactileButton
 import com.kinetic.app.ui.theme.KineticTelemetryTag
 import kotlin.math.roundToInt
@@ -43,22 +51,23 @@ fun FocusScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item {
                 Column {
                     Text(
                         text = when (state.phase) {
-                            FocusPhase.RITUAL_SETUP -> "TACTILE FOCUS RITUAL // STAGE 01"
-                            FocusPhase.LIVE_SESSION -> "LIVE TELEMETRY // SESSION ENGAGED"
-                            FocusPhase.SESSION_COMPLETE -> "FLYWHEEL IMPULSE LOGGED"
+                            FocusPhase.RITUAL_SETUP -> "Focus timer"
+                            FocusPhase.LIVE_SESSION -> "In session"
+                            FocusPhase.SESSION_COMPLETE -> "Session complete"
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = KineticColors.AmberPrimary
+                        color = KineticColors.TextSecondary
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = state.targetNode?.title ?: "Deep Focus Block",
+                        text = state.targetNode?.title ?: "Open study session",
                         style = MaterialTheme.typography.headlineMedium,
                         color = KineticColors.TextPrimary
                     )
@@ -68,29 +77,11 @@ fun FocusScreen(
             when (state.phase) {
                 FocusPhase.RITUAL_SETUP -> {
                     item {
-                        BlueprintPanel(
-                            borderColor = KineticColors.AmberPrimary.copy(alpha = 0.45f)
-                        ) {
+                        BlueprintPanel {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "ROTATE BEZEL · HOLD CORE",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KineticColors.TextSecondary
-                                    )
-                                    Text(
-                                        text = "RPM: ${state.currentFlywheelRpm.roundToInt()} → ${state.projectedFlywheelRpm.roundToInt()}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KineticColors.CyanCompleted
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(14.dp))
                                 HapticRotaryDial(
                                     selectedMinutes = state.selectedMinutes,
                                     onMinutesChanged = { mins, isMajor ->
@@ -103,11 +94,34 @@ fun FocusScreen(
                                         viewModel.igniteSession(mins)
                                     }
                                 )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                Text(
+                                    text = "Drag the outer ring to adjust time, then hold the center for 1.5s.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = KineticColors.TextMuted
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Momentum: ${state.currentFlywheelRpm.roundToInt()} → ${state.projectedFlywheelRpm.roundToInt()} RPM",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = KineticColors.TextSecondary
+                                )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                // Direct 1-tap start fallback for zero-friction usability
+                                KineticTactileButton(
+                                    label = "Start ${state.selectedMinutes} min now",
+                                    primary = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { viewModel.igniteSession(state.selectedMinutes) }
+                                )
                             }
                         }
                     }
 
-                    // Ambient Soundscape Selector
                     item {
                         SoundscapeDeck(
                             selected = state.soundscape,
@@ -115,18 +129,10 @@ fun FocusScreen(
                         )
                     }
 
-                    // Node Completion Toggle
                     if (state.targetNode != null) {
                         item {
                             BlueprintPanel(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { viewModel.toggleMarkNodeCompleted() },
-                                borderColor = if (state.markNodeCompletedOnFinish) {
-                                    KineticColors.CyanCompleted.copy(alpha = 0.6f)
-                                } else {
-                                    KineticColors.BlueprintBorder
-                                }
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -135,23 +141,25 @@ fun FocusScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "AUTO-ILLUMINATE NODE ON FINISH",
-                                            style = MaterialTheme.typography.labelLarge,
+                                            text = "Mark task done when finished",
+                                            style = MaterialTheme.typography.titleMedium,
                                             color = KineticColors.TextPrimary
                                         )
                                         Text(
-                                            text = "Marks '${state.targetNode?.title}' complete and unlocks next path",
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            text = "Unlocks the next step in your plan automatically",
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = KineticColors.TextSecondary
                                         )
                                     }
-                                    KineticTelemetryTag(
-                                        text = if (state.markNodeCompletedOnFinish) "ARMED" else "MANUAL",
-                                        accentColor = if (state.markNodeCompletedOnFinish) {
-                                            KineticColors.CyanCompleted
-                                        } else {
-                                            KineticColors.TextMuted
-                                        }
+                                    Switch(
+                                        checked = state.markNodeCompletedOnFinish,
+                                        onCheckedChange = { viewModel.toggleMarkNodeCompleted() },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = KineticColors.Obsidian,
+                                            checkedTrackColor = KineticColors.CyanCompleted,
+                                            uncheckedThumbColor = KineticColors.TextSecondary,
+                                            uncheckedTrackColor = KineticColors.ElevatedGlass
+                                        )
                                     )
                                 }
                             }
@@ -161,30 +169,28 @@ fun FocusScreen(
 
                 FocusPhase.LIVE_SESSION -> {
                     item {
-                        BlueprintPanel(
-                            borderColor = KineticColors.CyanCompleted.copy(alpha = 0.5f)
-                        ) {
+                        BlueprintPanel {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    KineticTelemetryTag(
-                                        text = state.visualizerMode.label,
-                                        accentColor = KineticColors.CyanCompleted
-                                    )
-                                    KineticTactileButton(
-                                        label = "SWITCH VISUAL",
-                                        accentColor = KineticColors.AmberPrimary,
-                                        onClick = { viewModel.toggleVisualizerMode() }
-                                    )
-                                }
+                                KineticSegmentedToggle(
+                                    options = listOf("Ring", "Hourglass"),
+                                    selectedIndex = if (state.visualizerMode == FocusVisualizerMode.BREATHING_RING) 0 else 1,
+                                    onSelected = { idx ->
+                                        val desired = if (idx == 0) {
+                                            FocusVisualizerMode.BREATHING_RING
+                                        } else {
+                                            FocusVisualizerMode.PARTICLE_HOURGLASS
+                                        }
+                                        if (desired != state.visualizerMode) {
+                                            viewModel.toggleVisualizerMode()
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
 
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(22.dp))
 
                                 KineticFocusVisualizer(
                                     mode = state.visualizerMode,
@@ -193,32 +199,35 @@ fun FocusScreen(
                                     isPaused = state.isPaused
                                 )
 
-                                Spacer(modifier = Modifier.height(18.dp))
+                                Spacer(modifier = Modifier.height(22.dp))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     KineticTactileButton(
-                                        label = if (state.isPaused) "RESUME" else "PAUSE",
-                                        leadingGlyph = if (state.isPaused) "▶" else "❚❚",
-                                        accentColor = KineticColors.AmberPrimary,
+                                        label = if (state.isPaused) "Resume" else "Pause",
+                                        primary = false,
                                         modifier = Modifier.weight(1f),
                                         onClick = { viewModel.togglePause() }
                                     )
                                     KineticTactileButton(
-                                        label = "COMPLETE & LOG",
-                                        leadingGlyph = "✓",
-                                        accentColor = KineticColors.CyanCompleted,
+                                        label = "Finish & save",
+                                        primary = true,
                                         modifier = Modifier.weight(1f),
                                         onClick = { viewModel.finishEarlyAndLog() }
                                     )
                                 }
+
                                 Spacer(modifier = Modifier.height(10.dp))
-                                KineticTactileButton(
-                                    label = "ABORT RITUAL",
-                                    accentColor = KineticColors.CrimsonWarn,
-                                    onClick = { viewModel.abortSession() }
+
+                                Text(
+                                    text = "Cancel session",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = KineticColors.CrimsonWarn,
+                                    modifier = Modifier
+                                        .clickable { viewModel.abortSession() }
+                                        .padding(vertical = 6.dp, horizontal = 12.dp)
                                 )
                             }
                         }
@@ -234,75 +243,73 @@ fun FocusScreen(
 
                 FocusPhase.SESSION_COMPLETE -> {
                     item {
-                        BlueprintPanel(
-                            borderColor = KineticColors.CyanCompleted,
-                            accentReticleColor = KineticColors.CyanCompleted
-                        ) {
+                        BlueprintPanel {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 KineticTelemetryTag(
-                                    text = "TORQUE INJECTED · SESSION ARCHIVED",
+                                    text = "Saved to history",
                                     accentColor = KineticColors.CyanCompleted
                                 )
                                 Spacer(modifier = Modifier.height(14.dp))
                                 Text(
-                                    text = "${state.lastCompletedMinutes} MIN",
+                                    text = "${state.lastCompletedMinutes} min",
                                     style = MaterialTheme.typography.displayLarge,
-                                    color = KineticColors.AmberBright
+                                    color = KineticColors.TextPrimary
                                 )
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "FLYWHEEL NOW AT ${state.currentFlywheelRpm.roundToInt()} RPM",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = KineticColors.CyanCompleted
+                                    text = "Momentum is now ${state.currentFlywheelRpm.roundToInt()} RPM",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = KineticColors.TextSecondary
                                 )
 
                                 if (state.forgedRelic != null) {
                                     Spacer(modifier = Modifier.height(16.dp))
                                     BlueprintPanel(
-                                        borderColor = KineticColors.AmberBright,
-                                        accentReticleColor = KineticColors.AmberBright
+                                        backgroundColor = KineticColors.ElevatedGlass,
+                                        borderColor = KineticColors.AmberPrimary.copy(alpha = 0.5f)
                                     ) {
                                         Column(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
                                             Text(
-                                                text = "◆ NEW 3D MILESTONE RELIC FORGED ◆",
+                                                text = "Milestone badge unlocked",
                                                 style = MaterialTheme.typography.labelMedium,
-                                                color = KineticColors.AmberBright
+                                                color = KineticColors.AmberPrimary
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = state.forgedRelic!!.title,
-                                                style = MaterialTheme.typography.titleLarge,
+                                                style = MaterialTheme.typography.titleMedium,
                                                 color = KineticColors.TextPrimary
                                             )
                                             Spacer(modifier = Modifier.height(10.dp))
                                             KineticTactileButton(
-                                                label = "INSPECT IN 3D VAULT",
-                                                accentColor = KineticColors.AmberPrimary,
+                                                label = "View badge",
+                                                primary = false,
                                                 onClick = onOpenRelics
                                             )
                                         }
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(18.dp))
+                                Spacer(modifier = Modifier.height(20.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     KineticTactileButton(
-                                        label = "NEXT SESSION",
-                                        accentColor = KineticColors.AmberPrimary,
+                                        label = "Another session",
+                                        primary = true,
                                         modifier = Modifier.weight(1f),
                                         onClick = { viewModel.returnToRitualSetup() }
                                     )
                                     KineticTactileButton(
-                                        label = "CONSTELLATION",
-                                        accentColor = KineticColors.CyanCompleted,
+                                        label = "Back to plan",
+                                        primary = false,
                                         modifier = Modifier.weight(1f),
                                         onClick = onOpenRoadmap
                                     )
@@ -324,49 +331,38 @@ private fun SoundscapeDeck(
     BlueprintPanel {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "PROCEDURAL AMBIENT SOUNDSCAPE (OFFLINE)",
-                style = MaterialTheme.typography.labelLarge,
+                text = "Ambient sound",
+                style = MaterialTheme.typography.labelMedium,
                 color = KineticColors.TextSecondary
             )
             Spacer(modifier = Modifier.height(10.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AmbientSoundscape.entries.chunked(2).forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AmbientSoundscape.entries.forEach { scape ->
+                    val isSelected = scape == selected
+                    val shape = RoundedCornerShape(10.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(shape)
+                            .background(if (isSelected) KineticColors.PrimaryIvory else KineticColors.ElevatedGlass)
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) KineticColors.PrimaryIvory else KineticColors.BlueprintBorder,
+                                shape = shape
+                            )
+                            .clickable { onSelect(scape) }
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        pair.forEach { scape ->
-                            val isSelected = scape == selected
-                            BlueprintPanel(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { onSelect(scape) },
-                                borderColor = if (isSelected) {
-                                    KineticColors.AmberPrimary
-                                } else {
-                                    KineticColors.BlueprintBorder
-                                },
-                                contentPadding = PaddingValues(12.dp)
-                            ) {
-                                Column {
-                                    Text(
-                                        text = scape.displayName,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = if (isSelected) {
-                                            KineticColors.AmberBright
-                                        } else {
-                                            KineticColors.TextPrimary
-                                        }
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = scape.subtitle,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KineticColors.TextMuted
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = scape.displayName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) KineticColors.Obsidian else KineticColors.TextSecondary,
+                            maxLines = 1
+                        )
                     }
                 }
             }

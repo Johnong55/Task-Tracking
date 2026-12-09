@@ -23,7 +23,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.width
 import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -40,14 +39,11 @@ private data class WidgetTelemetry(
     val tierLabel: String,
     val nextNodeId: Long?,
     val nextNodeTitle: String,
-    val nextNodeMinutes: Int,
-    val planTitle: String
+    val nextNodeMinutes: Int
 )
 
 /**
- * Minimalist dark-blueprint Home Screen Widget built with Jetpack Glance API.
- * Surfaces current Momentum Flywheel RPM, today's next unlocked node,
- * and a 1-tap launch straight into Focus Mode.
+ * Clean neutral matte Home Screen Widget built with Jetpack Glance API.
  */
 class KineticGlanceWidget : GlanceAppWidget() {
 
@@ -67,19 +63,17 @@ class KineticGlanceWidget : GlanceAppWidget() {
                 multiplierText = String.format("%.2fx", flywheel.multiplier),
                 tierLabel = flywheel.tier.label,
                 nextNodeId = nextNode?.id,
-                nextNodeTitle = nextNode?.title ?: "All nodes illuminated",
-                nextNodeMinutes = nextNode?.estimatedMinutes ?: 25,
-                planTitle = activeBundle?.plan?.title ?: "KINETIC"
+                nextNodeTitle = nextNode?.title ?: "All tasks complete",
+                nextNodeMinutes = nextNode?.estimatedMinutes ?: 25
             )
         } else {
             WidgetTelemetry(
                 rpm = 0,
                 multiplierText = "1.00x",
-                tierLabel = "STANDBY",
+                tierLabel = "Resting",
                 nextNodeId = null,
-                nextNodeTitle = "Open KINETIC",
-                nextNodeMinutes = 25,
-                planTitle = "KINETIC"
+                nextNodeTitle = "Open Kinetic",
+                nextNodeMinutes = 25
             )
         }
 
@@ -94,12 +88,13 @@ private fun KineticWidgetContent(
     context: Context,
     telemetry: WidgetTelemetry
 ) {
-    val obsidian = ColorProvider(Color(0xFF0D0F12))
-    val panelGlass = ColorProvider(Color(0xFF171C24))
-    val amber = ColorProvider(Color(0xFFF5A623))
-    val cyan = ColorProvider(Color(0xFF00E5C3))
-    val textPrimary = ColorProvider(Color(0xFFF1F5F9))
-    val textMuted = ColorProvider(Color(0xFF94A3B8))
+    val bgCharcoal = ColorProvider(Color(0xFF161618))
+    val pillSurface = ColorProvider(Color(0xFF242427))
+    val ivory = ColorProvider(Color(0xFFECEAE4))
+    val sand = ColorProvider(Color(0xFFC8A97E))
+    val darkInk = ColorProvider(Color(0xFF121213))
+    val textPrimary = ColorProvider(Color(0xFFF2F1EE))
+    val textMuted = ColorProvider(Color(0xFF9A9AA0))
 
     val launchFocusIntent = Intent(context, MainActivity::class.java).apply {
         action = MainActivity.ACTION_LAUNCH_FOCUS
@@ -111,38 +106,36 @@ private fun KineticWidgetContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(obsidian)
+            .background(bgCharcoal)
             .cornerRadius(18.dp)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Top Header: Brand + Multiplier
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "KINETIC // ${telemetry.tierLabel}",
+                text = "Kinetic · ${telemetry.tierLabel}",
                 style = TextStyle(
                     color = textMuted,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
                 ),
                 modifier = GlanceModifier.defaultWeight()
             )
             Box(
                 modifier = GlanceModifier
-                    .background(panelGlass)
+                    .background(pillSurface)
                     .cornerRadius(6.dp)
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = telemetry.multiplierText,
                     style = TextStyle(
-                        color = cyan,
+                        color = sand,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         fontFamily = FontFamily.Monospace
                     )
                 )
@@ -151,39 +144,35 @@ private fun KineticWidgetContent(
 
         Spacer(modifier = GlanceModifier.height(6.dp))
 
-        // Middle Row: Flywheel RPM + Next Node Info
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = GlanceModifier.padding(end = 12.dp)) {
+            Column(modifier = GlanceModifier.padding(end = 14.dp)) {
                 Text(
                     text = "${telemetry.rpm}",
                     style = TextStyle(
-                        color = amber,
-                        fontSize = 26.sp,
+                        color = textPrimary,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
                 )
                 Text(
-                    text = "FLYWHEEL RPM",
+                    text = "RPM",
                     style = TextStyle(
                         color = textMuted,
-                        fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontSize = 10.sp
                     )
                 )
             }
 
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
-                    text = "NEXT NODE · ${telemetry.nextNodeMinutes}M",
+                    text = "Up next · ${telemetry.nextNodeMinutes} min",
                     style = TextStyle(
-                        color = cyan,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = FontFamily.Monospace
+                        color = textMuted,
+                        fontSize = 10.sp
                     )
                 )
                 Spacer(modifier = GlanceModifier.height(2.dp))
@@ -201,11 +190,10 @@ private fun KineticWidgetContent(
 
         Spacer(modifier = GlanceModifier.height(10.dp))
 
-        // 1-Tap Focus Mode Ignition Strip
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .background(amber)
+                .background(ivory)
                 .cornerRadius(10.dp)
                 .clickable(actionStartActivity(launchFocusIntent))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -213,15 +201,13 @@ private fun KineticWidgetContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "▶  IGNITE FOCUS MODE",
+                text = "Start focus",
                 style = TextStyle(
-                    color = obsidian,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    color = darkInk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
                 )
             )
-            Spacer(modifier = GlanceModifier.width(4.dp))
         }
     }
 }

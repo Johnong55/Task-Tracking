@@ -13,12 +13,12 @@ import com.kinetic.app.domain.model.UnlockedRelic
 object RelicUnlockEngine {
 
     private val palettePairs = listOf(
-        0xFFF5A623L to 0xFF00E5C3L, // Amber -> Cyan
-        0xFF00E5C3L to 0xFF38BDF8L, // Emerald Cyan -> Electric Ice
-        0xFFFFB830L to 0xFFFF6B4AL, // Solar Gold -> Ember Copper
-        0xFF10B981L to 0xFFA3E635L, // Emerald -> Volt Lime
-        0xFF60A5FAL to 0xFFC084FCL, // Blueprint Cobalt -> Ultraviolet
-        0xFFF59E0BL to 0xFFE2E8F0L  // Machined Brass -> Titanium
+        0xFFC8A97EL to 0xFFD4D2CCL, // Brushed Brass -> Titanium
+        0xFF7FA38BL to 0xFFB8C0BAL, // Muted Sage -> Silver
+        0xFFA8A29EL to 0xFFE5E4DF, // Warm Stone -> Ivory
+        0xFF8C9EB0L to 0xFFC5CDD5L, // Slate Steel -> Frost
+        0xFFB59F84L to 0xFF8E8D8AL, // Sand -> Graphite
+        0xFFC4B7A6L to 0xFF9EA8A0L  // Linen -> Soft Sage
     )
 
     fun evaluateMilestoneUnlock(
@@ -43,12 +43,12 @@ object RelicUnlockEngine {
             else -> RelicTier.FORGED
         }
 
-        val inscription = "MILESTONE #${completedNode.orderIndex + 1} · $planTitle · ${currentRpm.toInt()} RPM"
+        val inscription = "$planTitle · Milestone ${completedNode.orderIndex + 1}"
 
         return UnlockedRelic(
             planId = completedNode.planId,
             milestoneNodeId = completedNode.id,
-            title = completedNode.title.uppercase(),
+            title = completedNode.title,
             inscription = inscription,
             archetype = archetype,
             rarityTier = tier,

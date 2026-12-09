@@ -23,7 +23,6 @@ import com.kinetic.app.ui.components.VelocityTachometerCanvas
 import com.kinetic.app.ui.theme.BlueprintGridBackdrop
 import com.kinetic.app.ui.theme.BlueprintPanel
 import com.kinetic.app.ui.theme.KineticColors
-import com.kinetic.app.ui.theme.KineticTelemetryTag
 
 @Composable
 fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
@@ -34,25 +33,26 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
                 Column {
                     Text(
-                        text = "LOCAL TELEMETRY // 100% DETERMINISTIC",
+                        text = "Offline statistics",
                         style = MaterialTheme.typography.labelMedium,
-                        color = KineticColors.CyanCompleted
+                        color = KineticColors.TextSecondary
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Analytics Bento",
+                        text = "Stats",
                         style = MaterialTheme.typography.headlineMedium,
                         color = KineticColors.TextPrimary
                     )
                 }
             }
 
-            // Bento Row 1: Two high-contrast KPI tiles
+            // Two Clean Summary Metrics
             item {
                 val totalHours = snapshot.totalFocusMinutesAllTime / 60f
                 Row(
@@ -62,128 +62,95 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
                     BlueprintPanel(modifier = Modifier.weight(1f)) {
                         Column {
                             Text(
-                                text = "TOTAL DEEP FOCUS",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = KineticColors.TextMuted
+                                text = "Total focus",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KineticColors.TextSecondary
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = String.format("%.1f HRS", totalHours),
+                                text = String.format("%.1f h", totalHours),
                                 style = MaterialTheme.typography.displayMedium,
-                                color = KineticColors.AmberBright
+                                color = KineticColors.TextPrimary
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "${snapshot.totalSessionsCount} SESSIONS · AVG ${snapshot.averageSessionMinutes}M",
+                                text = "${snapshot.totalSessionsCount} sessions · ${snapshot.averageSessionMinutes}m avg",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = KineticColors.TextSecondary
+                                color = KineticColors.TextMuted
                             )
                         }
                     }
 
-                    BlueprintPanel(
-                        modifier = Modifier.weight(1f),
-                        accentReticleColor = KineticColors.CyanCompleted
-                    ) {
+                    BlueprintPanel(modifier = Modifier.weight(1f)) {
                         Column {
                             Text(
-                                text = "PEAK CIRCADIAN HOUR",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = KineticColors.TextMuted
+                                text = "Peak hour",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KineticColors.TextSecondary
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = String.format("%02d:00", snapshot.peakHour),
                                 style = MaterialTheme.typography.displayMedium,
-                                color = KineticColors.CyanCompleted
+                                color = KineticColors.AmberPrimary
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "LOCAL TIMESTAMP MODE",
+                                text = "Most focused hour",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = KineticColors.TextSecondary
+                                color = KineticColors.TextMuted
                             )
                         }
                     }
                 }
             }
 
-            // Bento Tile 2: GitHub-style Activity Heatmap
-            item {
-                BlueprintPanel(
-                    borderColor = KineticColors.EmeraldCompleted.copy(alpha = 0.45f),
-                    accentReticleColor = KineticColors.CyanCompleted
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+            // Pace vs. Deadline
+            snapshot.velocityMetrics?.let { velocity ->
+                item {
+                    BlueprintPanel {
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "DAILY INTENSITY HEATMAP",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = KineticColors.TextPrimary
+                                text = "Pace vs. deadline",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KineticColors.TextSecondary
                             )
-                            KineticTelemetryTag(
-                                text = "112 DAYS",
-                                accentColor = KineticColors.CyanCompleted
-                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            VelocityTachometerCanvas(metrics = velocity)
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
+                    }
+                }
+            }
+
+            // Activity Heatmap
+            item {
+                BlueprintPanel {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "Daily activity",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = KineticColors.TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         ActivityHeatmapCanvas(cells = snapshot.heatmapCells)
                     }
                 }
             }
 
-            // Bento Tile 3: Peak Productivity Hour Distribution Chart
+            // 24-Hour Distribution
             item {
-                BlueprintPanel(
-                    borderColor = KineticColors.AmberPrimary.copy(alpha = 0.45f)
-                ) {
+                BlueprintPanel {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "24H PRODUCTIVITY SPECTRUM",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = KineticColors.TextPrimary
-                            )
-                            KineticTelemetryTag(
-                                text = "PEAK ${String.format("%02d:00", snapshot.peakHour)}",
-                                accentColor = KineticColors.AmberPrimary
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Focus by hour of day",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = KineticColors.TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         PeakProductivityChartCanvas(
                             buckets = snapshot.hourlyBuckets,
                             peakHour = snapshot.peakHour
                         )
-                    }
-                }
-            }
-
-            // Bento Tile 4: Plan Completion Velocity vs. Target Deadline Gauge
-            snapshot.velocityMetrics?.let { velocity ->
-                item {
-                    BlueprintPanel(
-                        borderColor = KineticColors.BlueprintBorder
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = "VELOCITY VS. DEADLINE GAUGE",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = KineticColors.TextPrimary
-                            )
-                            Text(
-                                text = "${velocity.planTitle} · ${velocity.remainingMinutes}M REMAINING",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = KineticColors.TextSecondary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            VelocityTachometerCanvas(metrics = velocity)
-                        }
                     }
                 }
             }

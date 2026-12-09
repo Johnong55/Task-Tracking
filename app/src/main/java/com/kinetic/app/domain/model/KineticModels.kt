@@ -14,26 +14,26 @@ enum class NodeStatus {
 }
 
 enum class AmbientSoundscape(val displayName: String, val subtitle: String) {
-    OFF("SILENT", "Pure focus"),
-    RAIN("MONSOON", "Filtered rainfall"),
-    CLOCKWORK("ESCAPEMENT", "60 BPM mechanical tick"),
-    BROWN_NOISE("DEEP DRIFT", "Low-frequency brown noise")
+    OFF("Off", "Silent focus"),
+    RAIN("Rain", "Soft rainfall"),
+    CLOCKWORK("Tick", "60 BPM steady tick"),
+    BROWN_NOISE("Brown noise", "Low warm static")
 }
 
 enum class RelicArchetype(val label: String) {
-    OCTAHEDRON_PRISM("Octahedron Prism"),
-    TORUS_REACTOR("Torus Reactor"),
-    HEX_CIRCUIT("Hex Circuit"),
-    CHRONO_ASTROLABE("Chrono Astrolabe"),
-    QUANTUM_LATTICE("Quantum Lattice"),
-    SOLAR_GYRO("Solar Gyro")
+    OCTAHEDRON_PRISM("Prism"),
+    TORUS_REACTOR("Ring"),
+    HEX_CIRCUIT("Hex"),
+    CHRONO_ASTROLABE("Compass"),
+    QUANTUM_LATTICE("Grid"),
+    SOLAR_GYRO("Orbit")
 }
 
 enum class RelicTier(val label: String) {
-    FORGED("FORGED"),
-    TEMPERED("TEMPERED"),
-    RESONANT("RESONANT"),
-    APEX("APEX")
+    FORGED("Bronze"),
+    TEMPERED("Steel"),
+    RESONANT("Titanium"),
+    APEX("Platinum")
 }
 
 enum class FlywheelTier(
@@ -41,17 +41,17 @@ enum class FlywheelTier(
     val minRpm: Float,
     val multiplier: Float
 ) {
-    IDLE("STANDBY", 0f, 1.00f),
-    WARMING("IGNITING", 300f, 1.25f),
-    CRUISING("CRUISING", 900f, 1.60f),
-    OVERDRIVE("OVERDRIVE", 1500f, 2.00f),
-    RESONANCE("RESONANCE", 2050f, 2.50f)
+    IDLE("Resting", 0f, 1.00f),
+    WARMING("Warming up", 300f, 1.25f),
+    CRUISING("Steady", 900f, 1.60f),
+    OVERDRIVE("Strong", 1500f, 2.00f),
+    RESONANCE("Peak", 2050f, 2.50f)
 }
 
 enum class VelocityStatus(val label: String) {
-    AHEAD("AHEAD OF PACE"),
-    ON_TRACK("ON TARGET"),
-    BEHIND("BELOW VELOCITY")
+    AHEAD("Ahead of pace"),
+    ON_TRACK("On track"),
+    BEHIND("Behind pace")
 }
 
 data class LearningPlan(

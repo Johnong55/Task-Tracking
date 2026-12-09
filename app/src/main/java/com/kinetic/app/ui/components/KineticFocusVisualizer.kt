@@ -20,8 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -29,12 +27,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.kinetic.app.ui.theme.KineticColors
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
 enum class FocusVisualizerMode(val label: String) {
-    BREATHING_RING("BREATHING RING"),
-    PARTICLE_HOURGLASS("SAND HOURGLASS")
+    BREATHING_RING("Ring"),
+    PARTICLE_HOURGLASS("Hourglass")
 }
 
 private data class FallingSandGrain(
@@ -42,33 +39,30 @@ private data class FallingSandGrain(
     var y: Float,
     var vy: Float,
     val radius: Float,
-    val hueMix: Float
+    val seed: Float
 )
 
 /**
- * Frame-rate-independent Live Focus Session visualizer supporting two tactile modes:
- * - [FocusVisualizerMode.BREATHING_RING]: Harmonic precision breathing ring & countdown arc.
- * - [FocusVisualizerMode.PARTICLE_HOURGLASS]: Real-time 2D falling sand particle simulation.
+ * Calm, understated focus visualizer in neutral monochrome & warm sand tones.
  */
 @Composable
 fun KineticFocusVisualizer(
     mode: FocusVisualizerMode,
-    progressFraction: Float, // 0f at start -> 1f at completion
+    progressFraction: Float,
     remainingSeconds: Int,
     isPaused: Boolean,
     modifier: Modifier = Modifier
 ) {
     var elapsedClockSec by remember { mutableFloatStateOf(0f) }
 
-    // Deterministic sand grain pool updated with frame-delta physics
     val sandGrains = remember {
-        List(44) { idx ->
+        List(36) { idx ->
             FallingSandGrain(
-                x = ((idx % 7) - 3) * 1.4f,
-                y = (idx / 44f),
-                vy = 0.28f + (idx % 5) * 0.06f,
-                radius = 1.8f + (idx % 3) * 0.7f,
-                hueMix = (idx % 10) / 10f
+                x = ((idx % 7) - 3) * 1.2f,
+                y = idx / 36f,
+                vy = 0.28f + (idx % 5) * 0.05f,
+                radius = 1.6f + (idx % 2) * 0.6f,
+                seed = (idx % 10) / 10f
             )
         }
     }
@@ -82,12 +76,12 @@ fun KineticFocusVisualizer(
             if (!isPaused) {
                 elapsedClockSec += dt
                 for (grain in sandGrains) {
-                    grain.vy = (grain.vy + 0.55f * dt).coerceAtMost(1.35f)
+                    grain.vy = (grain.vy + 0.55f * dt).coerceAtMost(1.3f)
                     grain.y += grain.vy * dt
                     if (grain.y >= 1f) {
                         grain.y = 0f
-                        grain.vy = 0.22f + ((elapsedClockSec * 13f + grain.hueMix * 7f) % 0.35f)
-                        grain.x = sin((elapsedClockSec * 19f + grain.hueMix * 17f).toDouble()).toFloat() * 5.5f
+                        grain.vy = 0.22f + ((elapsedClockSec * 11f + grain.seed * 7f) % 0.30f)
+                        grain.x = sin((elapsedClockSec * 17f + grain.seed * 13f).toDouble()).toFloat() * 4.5f
                     }
                 }
             }
@@ -99,24 +93,20 @@ fun KineticFocusVisualizer(
     val formattedClock = String.format("%02d:%02d", mins, secs)
 
     Box(
-        modifier = modifier.size(290.dp),
+        modifier = modifier.size(260.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             when (mode) {
-                FocusVisualizerMode.BREATHING_RING -> {
-                    drawBreathingRing(
-                        progress = progressFraction.coerceIn(0f, 1f),
-                        timeSec = elapsedClockSec
-                    )
-                }
+                FocusVisualizerMode.BREATHING_RING -> drawMinimalRing(
+                    progress = progressFraction.coerceIn(0f, 1f),
+                    timeSec = elapsedClockSec
+                )
 
-                FocusVisualizerMode.PARTICLE_HOURGLASS -> {
-                    drawParticleHourglass(
-                        progress = progressFraction.coerceIn(0f, 1f),
-                        grains = sandGrains
-                    )
-                }
+                FocusVisualizerMode.PARTICLE_HOURGLASS -> drawMinimalHourglass(
+                    progress = progressFraction.coerceIn(0f, 1f),
+                    grains = sandGrains
+                )
             }
         }
 
@@ -128,101 +118,58 @@ fun KineticFocusVisualizer(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (isPaused) "PAUSED · HOLD STEADY" else "${(progressFraction * 100).toInt()}% COMPLETE",
+                text = if (isPaused) "Paused" else "${(progressFraction * 100).toInt()}% elapsed",
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isPaused) KineticColors.AmberPrimary else KineticColors.CyanCompleted
+                color = KineticColors.TextSecondary
             )
         }
     }
 }
 
-private fun DrawScope.drawBreathingRing(progress: Float, timeSec: Float) {
+private fun DrawScope.drawMinimalRing(progress: Float, timeSec: Float) {
     val center = Offset(size.width / 2f, size.height / 2f)
-    val baseRadius = size.minDimension * 0.41f
-
-    // 10-second calm harmonic breathing envelope (inhale/exhale)
+    val radius = size.minDimension * 0.42f
     val breath = 0.5f + 0.5f * sin((timeSec * (2.0 * PI / 10.0)).toDouble()).toFloat()
-    val haloRadius = baseRadius * (0.86f + breath * 0.24f)
 
-    // Deep ambient breathing glow
+    // Subtle breathing hairline circle
     drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                KineticColors.AmberPrimary.copy(alpha = 0.14f + breath * 0.14f),
-                KineticColors.CyanCompleted.copy(alpha = 0.06f),
-                Color.Transparent
-            ),
-            center = center,
-            radius = haloRadius * 1.18f
-        ),
-        radius = haloRadius * 1.18f,
-        center = center
+        color = KineticColors.BlueprintBorder.copy(alpha = 0.45f + breath * 0.35f),
+        radius = radius * (0.88f + breath * 0.04f),
+        center = center,
+        style = Stroke(width = 1.dp.toPx())
     )
 
-    // Precision drafting ticks (60 seconds ring)
-    val tickRingRadius = baseRadius + 14.dp.toPx()
-    for (i in 0 until 60) {
-        val deg = i * 6f - 90f
-        val rad = Math.toRadians(deg.toDouble())
-        val isFive = i % 5 == 0
-        val inner = tickRingRadius - if (isFive) 8.dp.toPx() else 4.dp.toPx()
-        val p1 = Offset(center.x + (inner * cos(rad)).toFloat(), center.y + (inner * sin(rad)).toFloat())
-        val p2 = Offset(center.x + (tickRingRadius * cos(rad)).toFloat(), center.y + (tickRingRadius * sin(rad)).toFloat())
-        drawLine(
-            color = if (isFive) KineticColors.BlueprintCrosshair else KineticColors.BlueprintGridLine,
-            start = p1,
-            end = p2,
-            strokeWidth = if (isFive) 2f else 1f
-        )
-    }
-
-    // Track ring
+    // Base track
     drawCircle(
         color = KineticColors.ElevatedGlass,
-        radius = baseRadius,
+        radius = radius,
         center = center,
-        style = Stroke(width = 7.dp.toPx())
+        style = Stroke(width = 5.dp.toPx())
     )
 
-    // Progress arc
+    // Clean warm sand progress arc
     drawArc(
-        brush = Brush.sweepGradient(
-            colors = listOf(
-                KineticColors.AmberPrimary,
-                KineticColors.AmberBright,
-                KineticColors.CyanCompleted
-            ),
-            center = center
-        ),
+        color = KineticColors.AmberPrimary,
         startAngle = -90f,
         sweepAngle = (progress * 360f).coerceAtLeast(3f),
         useCenter = false,
-        topLeft = Offset(center.x - baseRadius, center.y - baseRadius),
-        size = Size(baseRadius * 2f, baseRadius * 2f),
-        style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
-    )
-
-    // Inner breathing geometric ring
-    drawCircle(
-        color = KineticColors.CyanCompleted.copy(alpha = 0.25f + breath * 0.35f),
-        radius = baseRadius * (0.76f + breath * 0.06f),
-        center = center,
-        style = Stroke(width = 1.5.dp.toPx())
+        topLeft = Offset(center.x - radius, center.y - radius),
+        size = Size(radius * 2f, radius * 2f),
+        style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
     )
 }
 
-private fun DrawScope.drawParticleHourglass(
+private fun DrawScope.drawMinimalHourglass(
     progress: Float,
     grains: List<FallingSandGrain>
 ) {
     val cx = size.width / 2f
-    val topY = size.height * 0.10f
+    val topY = size.height * 0.12f
     val midY = size.height * 0.50f
-    val botY = size.height * 0.90f
-    val halfW = size.width * 0.28f
-    val neckHalfW = 7.dp.toPx()
+    val botY = size.height * 0.88f
+    val halfW = size.width * 0.26f
+    val neckHalfW = 5.dp.toPx()
 
-    // Upper & lower glass chambers
     val upperGlass = Path().apply {
         moveTo(cx - halfW, topY)
         lineTo(cx + halfW, topY)
@@ -238,82 +185,48 @@ private fun DrawScope.drawParticleHourglass(
         close()
     }
 
-    drawPath(upperGlass, color = KineticColors.ElevatedGlass.copy(alpha = 0.45f))
-    drawPath(lowerGlass, color = KineticColors.ElevatedGlass.copy(alpha = 0.45f))
+    drawPath(upperGlass, color = KineticColors.CharcoalSurface)
+    drawPath(lowerGlass, color = KineticColors.CharcoalSurface)
 
-    // Remaining sand volume in top bulb
     val remaining = (1f - progress).coerceIn(0f, 1f)
     if (remaining > 0.01f) {
         val sandTopY = midY - (midY - topY) * remaining
-        val widthAtSandTop = neckHalfW + (halfW - neckHalfW) * remaining
-        val topSandPath = Path().apply {
-            moveTo(cx - widthAtSandTop, sandTopY)
-            lineTo(cx + widthAtSandTop, sandTopY)
+        val wTop = neckHalfW + (halfW - neckHalfW) * remaining
+        val topSand = Path().apply {
+            moveTo(cx - wTop, sandTopY)
+            lineTo(cx + wTop, sandTopY)
             lineTo(cx + neckHalfW, midY)
             lineTo(cx - neckHalfW, midY)
             close()
         }
-        drawPath(
-            path = topSandPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(KineticColors.AmberBright, KineticColors.AmberPrimary),
-                startY = sandTopY,
-                endY = midY
-            )
-        )
+        drawPath(topSand, color = KineticColors.AmberPrimary.copy(alpha = 0.72f))
     }
 
-    // Accumulated sand cone in bottom bulb
-    val pileHeight = (botY - midY) * progress.coerceIn(0f, 1f)
-    if (pileHeight > 2f) {
-        val pileTopY = botY - pileHeight
-        val bottomSandPath = Path().apply {
-            moveTo(cx, pileTopY)
+    val pileH = (botY - midY) * progress.coerceIn(0f, 1f)
+    if (pileH > 2f) {
+        val bottomSand = Path().apply {
+            moveTo(cx, botY - pileH)
             lineTo(cx + halfW * (0.35f + 0.65f * progress), botY)
             lineTo(cx - halfW * (0.35f + 0.65f * progress), botY)
             close()
         }
-        drawPath(
-            path = bottomSandPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(KineticColors.CyanCompleted, KineticColors.EmeraldCompleted),
-                startY = pileTopY,
-                endY = botY
-            )
-        )
+        drawPath(bottomSand, color = KineticColors.CyanCompleted.copy(alpha = 0.72f))
     }
 
-    // Falling stream of kinetic particles between neck and pile crest
     if (remaining > 0.01f) {
-        val fallSpan = (botY - pileHeight - midY).coerceAtLeast(8f)
+        val fallSpan = (botY - pileH - midY).coerceAtLeast(8f)
         for (grain in grains) {
             val py = midY + grain.y * fallSpan
-            val px = cx + grain.x * (0.35f + grain.y * 0.65f)
-            val color = if (grain.hueMix > 0.5f) KineticColors.AmberBright else KineticColors.CyanCompleted
+            val px = cx + grain.x * (0.3f + grain.y * 0.7f)
             drawCircle(
-                color = color.copy(alpha = 0.85f),
+                color = KineticColors.AmberBright.copy(alpha = 0.75f),
                 radius = grain.radius,
                 center = Offset(px, py)
             )
         }
     }
 
-    // Crisp glass blueprint walls and machined end-caps
-    val borderStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-    drawPath(upperGlass, color = KineticColors.BlueprintBorder, style = borderStroke)
-    drawPath(lowerGlass, color = KineticColors.BlueprintBorder, style = borderStroke)
-    drawLine(
-        color = KineticColors.AmberPrimary,
-        start = Offset(cx - halfW - 12f, topY),
-        end = Offset(cx + halfW + 12f, topY),
-        strokeWidth = 3.dp.toPx(),
-        cap = StrokeCap.Round
-    )
-    drawLine(
-        color = KineticColors.CyanCompleted,
-        start = Offset(cx - halfW - 12f, botY),
-        end = Offset(cx + halfW + 12f, botY),
-        strokeWidth = 3.dp.toPx(),
-        cap = StrokeCap.Round
-    )
+    val outline = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
+    drawPath(upperGlass, color = KineticColors.BlueprintBorder, style = outline)
+    drawPath(lowerGlass, color = KineticColors.BlueprintBorder, style = outline)
 }

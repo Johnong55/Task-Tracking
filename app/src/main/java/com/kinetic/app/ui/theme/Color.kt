@@ -2,35 +2,40 @@ package com.kinetic.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Quiet, neutral matte palette inspired by Braun industrial design, paper & graphite.
+ * Zero neon glows, zero harsh cyberpunk saturation.
+ */
 object KineticColors {
-    // Deep Obsidian & Charcoal Blueprint Canvas
-    val Obsidian = Color(0xFF0D0F12)
-    val CharcoalSurface = Color(0xFF14181F)
-    val ElevatedGlass = Color(0xFF1A2029)
-    val GlassHighlight = Color(0xFF232B37)
+    // Neutral Matte Charcoal & Stone Surfaces
+    val Obsidian = Color(0xFF121213)          // App canvas background
+    val CharcoalSurface = Color(0xFF1B1B1D)   // Primary card surface
+    val ElevatedGlass = Color(0xFF242427)     // Elevated surface / active tile
+    val GlassHighlight = Color(0xFF2D2D31)    // Subtle pressed / hover state
 
-    // Crisp 1dp Blueprint Borders & Grid Lines
-    val BlueprintBorder = Color(0xFF28313E)
-    val BlueprintGridLine = Color(0xFF181E27)
-    val BlueprintCrosshair = Color(0xFF242E3D)
+    // Clean Hairline Dividers
+    val BlueprintBorder = Color(0xFF2C2C30)
+    val BlueprintGridLine = Color(0xFF1E1E21)
+    val BlueprintCrosshair = Color(0xFF3A3A40)
 
-    // High-Contrast Electric Accents
-    val AmberPrimary = Color(0xFFF5A623)
-    val AmberBright = Color(0xFFFFC14D)
-    val AmberGlow = Color(0x3DF5A623)
+    // Restrained Neutral & Earthy Accents
+    val PrimaryIvory = Color(0xFFECEAE4)      // Primary crisp button / active indicator
+    val AmberPrimary = Color(0xFFC8A97E)      // Muted warm sand / brushed brass (focus accent)
+    val AmberBright = Color(0xFFDCC39E)       // Soft sand highlight
+    val AmberGlow = Color(0x1FC8A97E)
 
-    val CyanCompleted = Color(0xFF00E5C3)
-    val EmeraldCompleted = Color(0xFF10B981)
-    val CyanGlow = Color(0x3800E5C3)
+    val CyanCompleted = Color(0xFF7FA38B)     // Calm desaturated sage green (completed)
+    val EmeraldCompleted = Color(0xFF6A8E76)  // Deeper sage
+    val CyanGlow = Color(0x1F7FA38B)
 
-    // Muted Slate for Locked Nodes & Secondary Telemetry
-    val SlateLocked = Color(0xFF3E4A5C)
-    val SlateLockedFill = Color(0xFF171C24)
-    val TextPrimary = Color(0xFFF1F5F9)
-    val TextSecondary = Color(0xFF94A3B8)
-    val TextMuted = Color(0xFF64748B)
+    // Neutral Ink & Disabled Tones
+    val SlateLocked = Color(0xFF45454B)
+    val SlateLockedFill = Color(0xFF202023)
+    val TextPrimary = Color(0xFFF2F1EE)       // Warm off-white ink
+    val TextSecondary = Color(0xFFA0A0A6)     // Calm medium gray
+    val TextMuted = Color(0xFF6B6B72)         // Subtle caption gray
 
-    // Status Accents
-    val CrimsonWarn = Color(0xFFF43F5E)
-    val CobaltInfo = Color(0xFF38BDF8)
+    // Understated Semantic Status
+    val CrimsonWarn = Color(0xFFC4786E)       // Muted terracotta
+    val CobaltInfo = Color(0xFF8C9EB0)        // Muted steel slate
 }

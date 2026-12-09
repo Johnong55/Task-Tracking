@@ -1,5 +1,7 @@
 package com.kinetic.app.ui.screens.builder
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -22,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kinetic.app.domain.model.NodeType
@@ -41,7 +45,7 @@ fun PlanBuilderScreen(
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dateFormatter = DateTimeFormatter.ofPattern("EEE, MMM dd")
+    val dateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
 
     LaunchedEffect(state.feedbackMessage) {
         if (state.feedbackMessage != null) {
@@ -51,13 +55,13 @@ fun PlanBuilderScreen(
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = KineticColors.AmberPrimary,
+        focusedBorderColor = KineticColors.PrimaryIvory,
         unfocusedBorderColor = KineticColors.BlueprintBorder,
         focusedTextColor = KineticColors.TextPrimary,
         unfocusedTextColor = KineticColors.TextPrimary,
-        focusedLabelColor = KineticColors.AmberPrimary,
+        focusedLabelColor = KineticColors.TextPrimary,
         unfocusedLabelColor = KineticColors.TextSecondary,
-        cursorColor = KineticColors.AmberPrimary
+        cursorColor = KineticColors.PrimaryIvory
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -65,10 +69,9 @@ fun PlanBuilderScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 104.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 60.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -77,19 +80,19 @@ fun PlanBuilderScreen(
                 ) {
                     Column {
                         Text(
-                            text = "CURRICULUM ARCHITECT // RULE-BASED",
+                            text = "Curriculum",
                             style = MaterialTheme.typography.labelMedium,
-                            color = KineticColors.CyanCompleted
+                            color = KineticColors.TextSecondary
                         )
                         Text(
-                            text = "Plan & Quick Split",
+                            text = "Plan builder",
                             style = MaterialTheme.typography.headlineMedium,
                             color = KineticColors.TextPrimary
                         )
                     }
                     KineticTactileButton(
-                        label = "BACK",
-                        accentColor = KineticColors.TextSecondary,
+                        label = "Back",
+                        primary = false,
                         onClick = onNavigateBack
                     )
                 }
@@ -104,13 +107,10 @@ fun PlanBuilderScreen(
                 }
             }
 
-            // Section 1: Deterministic Quick Split Scheduler for Active Plan
+            // Quick Split Scheduler Preview
             if (state.activeBundle != null && state.quickSplitPreview.isNotEmpty()) {
                 item {
-                    BlueprintPanel(
-                        borderColor = KineticColors.CyanCompleted.copy(alpha = 0.55f),
-                        accentReticleColor = KineticColors.CyanCompleted
-                    ) {
+                    BlueprintPanel {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -119,19 +119,19 @@ fun PlanBuilderScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "QUICK SPLIT CALENDAR DISTRIBUTOR",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = KineticColors.CyanCompleted
+                                        text = "Quick split schedule",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = KineticColors.TextPrimary
                                     )
                                     Text(
-                                        text = "Active Plan: ${state.activeBundle!!.plan.title}",
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        text = "Spread remaining tasks evenly before your deadline",
+                                        style = MaterialTheme.typography.labelSmall,
                                         color = KineticColors.TextSecondary
                                     )
                                 }
                                 KineticTactileButton(
-                                    label = "APPLY SPLIT",
-                                    accentColor = KineticColors.CyanCompleted,
+                                    label = "Apply",
+                                    primary = false,
                                     onClick = { viewModel.applyQuickSplitToActivePlan() }
                                 )
                             }
@@ -153,9 +153,9 @@ fun PlanBuilderScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = "${item.assignedDate.format(dateFormatter).uppercase()} · ${item.estimatedMinutes}M",
+                                        text = "${item.assignedDate.format(dateFormatter)} · ${item.estimatedMinutes}m",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = KineticColors.AmberBright
+                                        color = KineticColors.TextSecondary
                                     )
                                 }
                             }
@@ -164,25 +164,23 @@ fun PlanBuilderScreen(
                 }
             }
 
-            // Section 2: Create New Structured Curriculum Blueprint
+            // Create New Plan Form
             item {
-                BlueprintPanel(
-                    borderColor = KineticColors.AmberPrimary.copy(alpha = 0.45f)
-                ) {
+                BlueprintPanel {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "DRAFT NEW LEARNING BLUEPRINT",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = KineticColors.AmberPrimary
+                            text = "New study plan",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = KineticColors.TextPrimary
                         )
 
                         OutlinedTextField(
                             value = state.title,
                             onValueChange = viewModel::updateTitle,
-                            label = { Text("PLAN TITLE (E.G. RUST SYSTEMS KERNEL)") },
+                            label = { Text("Plan name") },
                             singleLine = true,
                             colors = fieldColors,
                             modifier = Modifier.fillMaxWidth()
@@ -191,87 +189,42 @@ fun PlanBuilderScreen(
                         OutlinedTextField(
                             value = state.targetGoal,
                             onValueChange = viewModel::updateTargetGoal,
-                            label = { Text("TARGET GOAL") },
+                            label = { Text("Goal") },
                             colors = fieldColors,
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        // Deadline & Daily Budget Precision Steppers
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BlueprintPanel(
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(10.dp)
-                            ) {
-                                Column {
-                                    Text(
-                                        text = "DEADLINE HORIZON",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KineticColors.TextMuted
-                                    )
-                                    Text(
-                                        text = "${state.daysUntilDeadline} DAYS (${
-                                            LocalDate.now().plusDays(state.daysUntilDeadline.toLong())
-                                                .format(DateTimeFormatter.ofPattern("MMM dd"))
-                                        })",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = KineticColors.TextPrimary
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        KineticTelemetryTag(
-                                            text = "-7D",
-                                            accentColor = KineticColors.TextSecondary,
-                                            modifier = Modifier.clickable { viewModel.adjustDeadlineDays(-7) }
-                                        )
-                                        KineticTelemetryTag(
-                                            text = "+7D",
-                                            accentColor = KineticColors.AmberPrimary,
-                                            modifier = Modifier.clickable { viewModel.adjustDeadlineDays(7) }
-                                        )
-                                    }
-                                }
-                            }
-
-                            BlueprintPanel(
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(10.dp)
-                            ) {
-                                Column {
-                                    Text(
-                                        text = "DAILY BUDGET",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KineticColors.TextMuted
-                                    )
-                                    Text(
-                                        text = "${state.dailyBudgetMinutes} MIN / DAY",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = KineticColors.CyanCompleted
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        KineticTelemetryTag(
-                                            text = "-15M",
-                                            accentColor = KineticColors.TextSecondary,
-                                            modifier = Modifier.clickable { viewModel.adjustDailyBudget(-15) }
-                                        )
-                                        KineticTelemetryTag(
-                                            text = "+15M",
-                                            accentColor = KineticColors.CyanCompleted,
-                                            modifier = Modifier.clickable { viewModel.adjustDailyBudget(15) }
-                                        )
-                                    }
-                                }
-                            }
+                            StepperCard(
+                                label = "Deadline",
+                                value = "${state.daysUntilDeadline}d (${
+                                    LocalDate.now().plusDays(state.daysUntilDeadline.toLong())
+                                        .format(DateTimeFormatter.ofPattern("MMM d"))
+                                })",
+                                onMinus = { viewModel.adjustDeadlineDays(-7) },
+                                onPlus = { viewModel.adjustDeadlineDays(7) },
+                                minusLabel = "-7d",
+                                plusLabel = "+7d",
+                                modifier = Modifier.weight(1f)
+                            )
+                            StepperCard(
+                                label = "Daily budget",
+                                value = "${state.dailyBudgetMinutes} min",
+                                onMinus = { viewModel.adjustDailyBudget(-15) },
+                                onPlus = { viewModel.adjustDailyBudget(15) },
+                                minusLabel = "-15m",
+                                plusLabel = "+15m",
+                                modifier = Modifier.weight(1f)
+                            )
                         }
 
-                        // Add Milestone / Session Node Row
                         OutlinedTextField(
                             value = state.newNodeTitle,
                             onValueChange = viewModel::updateNewNodeTitle,
-                            label = { Text("ADD NODE TITLE") },
+                            label = { Text("Add milestone or task") },
                             singleLine = true,
                             colors = fieldColors,
                             modifier = Modifier.fillMaxWidth()
@@ -284,23 +237,23 @@ fun PlanBuilderScreen(
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 KineticTelemetryTag(
-                                    text = if (state.newNodeType == NodeType.MILESTONE) "◆ MILESTONE" else "○ SESSION",
+                                    text = if (state.newNodeType == NodeType.MILESTONE) "Milestone" else "Task",
                                     accentColor = if (state.newNodeType == NodeType.MILESTONE) {
                                         KineticColors.AmberPrimary
                                     } else {
-                                        KineticColors.CyanCompleted
+                                        KineticColors.TextPrimary
                                     },
                                     modifier = Modifier.clickable { viewModel.toggleNewNodeType() }
                                 )
                                 KineticTelemetryTag(
-                                    text = "${state.newNodeMinutes}M (+10)",
-                                    accentColor = KineticColors.TextPrimary,
+                                    text = "${state.newNodeMinutes} min (+10)",
+                                    accentColor = KineticColors.TextSecondary,
                                     modifier = Modifier.clickable { viewModel.adjustNewNodeMinutes(10) }
                                 )
                             }
                             KineticTactileButton(
-                                label = "+ ADD NODE",
-                                accentColor = KineticColors.AmberPrimary,
+                                label = "Add",
+                                primary = false,
                                 onClick = { viewModel.addDraftNode() }
                             )
                         }
@@ -308,50 +261,100 @@ fun PlanBuilderScreen(
                 }
             }
 
-            // Draft Ordered Nodes List
             items(state.draftNodes, key = { it.localId }) { draft ->
-                BlueprintPanel(contentPadding = PaddingValues(12.dp)) {
+                BlueprintPanel(contentPadding = PaddingValues(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            KineticTelemetryTag(
-                                text = "${if (draft.nodeType == NodeType.MILESTONE) "◆ MILESTONE" else "○ SESSION"} · ${draft.estimatedMinutes}M",
-                                accentColor = if (draft.nodeType == NodeType.MILESTONE) {
-                                    KineticColors.AmberPrimary
-                                } else {
-                                    KineticColors.CyanCompleted
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = draft.title,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = KineticColors.TextPrimary
                             )
+                            Text(
+                                text = "${if (draft.nodeType == NodeType.MILESTONE) "Milestone" else "Task"} · ${draft.estimatedMinutes} min",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = KineticColors.TextSecondary
+                            )
                         }
                         if (state.draftNodes.size > 1) {
-                            KineticTelemetryTag(
-                                text = "REMOVE",
-                                accentColor = KineticColors.CrimsonWarn,
-                                modifier = Modifier.clickable { viewModel.removeDraftNode(draft.localId) }
+                            Text(
+                                text = "Remove",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = KineticColors.CrimsonWarn,
+                                modifier = Modifier
+                                    .clickable { viewModel.removeDraftNode(draft.localId) }
+                                    .padding(6.dp)
                             )
                         }
                     }
                 }
             }
 
-            // Commit Plan Button
             item {
                 KineticTactileButton(
-                    label = "FORGE BLUEPRINT & AUTO-SPLIT SCHEDULE",
-                    leadingGlyph = "◈",
-                    accentColor = KineticColors.AmberPrimary,
+                    label = "Create plan & schedule dates",
+                    primary = true,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { viewModel.commitNewPlan(onPlanCreated) }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepperCard(
+    label: String,
+    value: String,
+    minusLabel: String,
+    plusLabel: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BlueprintPanel(
+        modifier = modifier,
+        backgroundColor = KineticColors.ElevatedGlass,
+        contentPadding = PaddingValues(12.dp)
+    ) {
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = KineticColors.TextSecondary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                color = KineticColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(KineticColors.CharcoalSurface)
+                        .border(1.dp, KineticColors.BlueprintBorder, RoundedCornerShape(6.dp))
+                        .clickable(onClick = onMinus)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(minusLabel, style = MaterialTheme.typography.labelSmall, color = KineticColors.TextSecondary)
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(KineticColors.CharcoalSurface)
+                        .border(1.dp, KineticColors.BlueprintBorder, RoundedCornerShape(6.dp))
+                        .clickable(onClick = onPlus)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(plusLabel, style = MaterialTheme.typography.labelSmall, color = KineticColors.TextPrimary)
+                }
             }
         }
     }

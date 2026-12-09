@@ -153,14 +153,14 @@ class PlanBuilderViewModel(
             repository.applyQuickSplitSchedule(active.plan.id, map)
             haptics.milestoneComplete()
             formState.update {
-                it.copy(feedbackMessage = "QUICK SPLIT APPLIED · ${map.size} NODES DISTRIBUTED")
+                it.copy(feedbackMessage = "Scheduled ${map.size} tasks across your calendar")
             }
         }
     }
 
     fun commitNewPlan(onCreated: () -> Unit) {
         val current = formState.value
-        val cleanTitle = current.title.trim().ifEmpty { "NEW KINETIC CURRICULUM" }.uppercase()
+        val cleanTitle = current.title.trim().ifEmpty { "New Study Plan" }
         val cleanGoal = current.targetGoal.trim().ifEmpty { "Complete structured offline roadmap" }
         val today = LocalDate.now()
         val deadline = today.plusDays(current.daysUntilDeadline.toLong())
@@ -203,7 +203,7 @@ class PlanBuilderViewModel(
         val plan = LearningPlan(
             title = cleanTitle,
             targetGoal = cleanGoal,
-            accentHex = 0xFFF5A623L,
+            accentHex = 0xFFC8A97EL,
             deadline = deadline,
             dailyBudgetMinutes = current.dailyBudgetMinutes,
             createdAtEpochMillis = System.currentTimeMillis(),
@@ -217,7 +217,7 @@ class PlanBuilderViewModel(
                 it.copy(
                     title = "",
                     targetGoal = "",
-                    feedbackMessage = "BLUEPRINT FORGED & ACTIVATED"
+                    feedbackMessage = "Plan created"
                 )
             }
             onCreated()

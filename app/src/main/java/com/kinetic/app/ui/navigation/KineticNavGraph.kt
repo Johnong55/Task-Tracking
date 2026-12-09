@@ -1,8 +1,8 @@
 package com.kinetic.app.ui.navigation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,18 +13,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -51,13 +58,13 @@ import com.kinetic.app.ui.theme.KineticColors
 enum class KineticTab(
     val route: String,
     val label: String,
-    val glyph: String
+    val icon: ImageVector
 ) {
-    HOME("home", "HOME", "◉"),
-    ROADMAP("roadmap", "MAP", "◈"),
-    FOCUS("focus", "FOCUS", "▶"),
-    ANALYTICS("analytics", "STATS", "▤"),
-    RELICS("relics", "RELICS", "◆")
+    HOME("home", "Today", Icons.Rounded.CheckCircleOutline),
+    ROADMAP("roadmap", "Plan", Icons.AutoMirrored.Rounded.FormatListBulleted),
+    FOCUS("focus", "Focus", Icons.Rounded.Timer),
+    ANALYTICS("analytics", "Stats", Icons.Rounded.BarChart),
+    RELICS("relics", "Badges", Icons.Rounded.WorkspacePremium)
 }
 
 private const val ROUTE_BUILDER = "builder"
@@ -79,7 +86,9 @@ fun KineticAppRoot(
     val currentRoute = backStackEntry?.destination?.route
 
     val homeViewModel: HomeViewModel = viewModel(
-        factory = kineticViewModelFactory { HomeViewModel(container.repository) }
+        factory = kineticViewModelFactory {
+            HomeViewModel(container.repository, container.haptics, container.soundEngine)
+        }
     )
     val roadmapViewModel: RoadmapViewModel = viewModel(
         factory = kineticViewModelFactory {
@@ -120,7 +129,6 @@ fun KineticAppRoot(
         navigateToTab(KineticTab.FOCUS.route)
     }
 
-    // Handle 1-tap Glance Widget deep links into Focus Mode
     LaunchedEffect(deepLinkRequest?.token) {
         if (deepLinkRequest != null) {
             launchFocusForNode(deepLinkRequest.nodeId, deepLinkRequest.durationMinutes)
@@ -178,76 +186,66 @@ fun KineticAppRoot(
             }
         }
 
-        // Floating Glassmorphic Blueprint Dock Navigation
+        // Clean Native Neutral Bottom Navigation Bar
         if (currentRoute != ROUTE_BUILDER) {
-            KineticFloatingNavDock(
+            KineticBottomNavBar(
                 currentRoute = currentRoute,
                 onSelectTab = { tab ->
                     container.haptics.rotaryTick(isMajorDetent = false)
                     navigateToTab(tab.route)
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }
 }
 
 @Composable
-private fun KineticFloatingNavDock(
+private fun KineticBottomNavBar(
     currentRoute: String?,
     onSelectTab: (KineticTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        KineticColors.ElevatedGlass.copy(alpha = 0.96f),
-                        KineticColors.Obsidian.copy(alpha = 0.98f)
-                    )
-                )
-            )
-            .border(1.dp, KineticColors.BlueprintBorder, shape)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+            .background(KineticColors.Obsidian)
     ) {
-        KineticTab.entries.forEach { tab ->
-            val selected = currentRoute == tab.route
-            val accent = if (tab == KineticTab.FOCUS) KineticColors.AmberPrimary else KineticColors.CyanCompleted
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (selected) accent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { onSelectTab(tab) }
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = tab.glyph,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (selected) accent else KineticColors.TextMuted
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = tab.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) KineticColors.TextPrimary else KineticColors.TextMuted
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Box(
+        HorizontalDivider(color = KineticColors.BlueprintBorder, thickness = 1.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            KineticTab.entries.forEach { tab ->
+                val selected = currentRoute == tab.route
+                val tint = if (selected) KineticColors.PrimaryIvory else KineticColors.TextMuted
+                Column(
                     modifier = Modifier
-                        .width(if (selected) 18.dp else 0.dp)
-                        .height(2.dp)
-                        .background(if (selected) accent else androidx.compose.ui.graphics.Color.Transparent)
-                )
+                        .weight(1f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onSelectTab(tab) }
+                        )
+                        .padding(vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = tab.icon,
+                        contentDescription = tab.label,
+                        tint = tint,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tint
+                    )
+                }
             }
         }
     }

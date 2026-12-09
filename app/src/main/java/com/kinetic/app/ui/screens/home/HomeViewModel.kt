@@ -2,10 +2,13 @@ package com.kinetic.app.ui.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kinetic.app.core.audio.AmbientSoundEngine
+import com.kinetic.app.core.haptics.KineticHaptics
 import com.kinetic.app.domain.engine.MomentumFlywheelEngine
 import com.kinetic.app.domain.model.FlywheelState
 import com.kinetic.app.domain.model.LearningPlanBundle
 import com.kinetic.app.domain.model.MilestoneNode
+import com.kinetic.app.domain.model.NodeStatus
 import com.kinetic.app.domain.repository.KineticRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,12 +26,24 @@ data class HomeUiState(
     val todayFocusedMinutes: Int = 0,
     val totalRelicsCount: Int = 0
 ) {
-    val nextNode: MilestoneNode?
-        get() = activeBundle?.nextUnlockedNode
+    val unlockedTasks: List<MilestoneNode>
+        get() = activeBundle?.nodes
+            ?.filter { it.status == NodeStatus.UNLOCKED }
+            ?.sortedBy { it.orderIndex }
+            .orEmpty()
+
+    val upcomingLockedTasks: List<MilestoneNode>
+        get() = activeBundle?.nodes
+            ?.filter { it.status == NodeStatus.LOCKED }
+            ?.sortedBy { it.orderIndex }
+            ?.take(2)
+            .orEmpty()
 }
 
 class HomeViewModel(
-    private val repository: KineticRepository
+    private val repository: KineticRepository,
+    private val haptics: KineticHaptics,
+    private val soundEngine: AmbientSoundEngine
 ) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = combine(
@@ -62,8 +77,17 @@ class HomeViewModel(
     )
 
     fun selectActivePlan(planId: Long) {
+        haptics.rotaryTick(false)
         viewModelScope.launch {
             repository.setActivePlan(planId)
+        }
+    }
+
+    fun completeTask(nodeId: Long) {
+        viewModelScope.launch {
+            repository.completeNodeAndUnlockNext(nodeId)
+            haptics.milestoneComplete()
+            soundEngine.playMilestoneComplete()
         }
     }
 }

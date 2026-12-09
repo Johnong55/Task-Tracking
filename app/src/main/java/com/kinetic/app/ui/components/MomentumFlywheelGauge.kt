@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,14 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.kinetic.app.domain.model.FlywheelState
-import com.kinetic.app.domain.model.FlywheelTier
 import com.kinetic.app.ui.theme.KineticColors
 import com.kinetic.app.ui.theme.KineticTelemetryTag
 import kotlin.math.cos
@@ -38,11 +36,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Interactive mechanical **Momentum Flywheel** gauge.
- *
- * Visually communicates anti-burnout momentum:
- * - Inner machined rotor spins at angular velocity proportional to live [FlywheelState.currentRpm].
- * - Displays multiplier (`1.00x` -> `2.50x`) and gentle deceleration forecast if a day is rested.
+ * Restrained Braun-inspired Momentum Flywheel gauge.
+ * Compact, scannable layout with a quiet mechanical rotor and clear plain-English telemetry.
  */
 @Composable
 fun MomentumFlywheelGauge(
@@ -51,193 +46,112 @@ fun MomentumFlywheelGauge(
 ) {
     var rotorAngleDeg by remember { mutableFloatStateOf(0f) }
 
-    // Frame-rate-independent rotor spin proportional to current RPM
     LaunchedEffect(flywheelState.currentRpm) {
         var lastNanos = withFrameNanos { it }
         while (true) {
             val nowNanos = withFrameNanos { it }
             val dt = ((nowNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
             lastNanos = nowNanos
-            // Visual angular velocity: 12 deg/s idle drift up to 240 deg/s at MAX_RPM
-            val degPerSec = 12f + flywheelState.normalizedLoad * 228f
+            val degPerSec = if (flywheelState.currentRpm <= 0f) 0f else (14f + flywheelState.normalizedLoad * 150f)
             rotorAngleDeg = (rotorAngleDeg + degPerSec * dt) % 360f
         }
     }
 
-    val tierAccent = when (flywheelState.tier) {
-        FlywheelTier.IDLE -> KineticColors.SlateLocked
-        FlywheelTier.WARMING -> KineticColors.AmberPrimary
-        FlywheelTier.CRUISING -> KineticColors.AmberBright
-        FlywheelTier.OVERDRIVE -> KineticColors.EmeraldCompleted
-        FlywheelTier.RESONANCE -> KineticColors.CyanCompleted
+    val accent = if (flywheelState.normalizedLoad >= 0.65f) {
+        KineticColors.CyanCompleted
+    } else {
+        KineticColors.AmberPrimary
     }
 
-    Column(
+    Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        // Minimalist matte mechanical rotor dial
         Box(
-            modifier = Modifier.size(226.dp),
+            modifier = Modifier.size(92.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val center = Offset(size.width / 2f, size.height / 2f)
-                val outerR = size.minDimension * 0.46f
-                val rotorR = size.minDimension * 0.34f
+                val outerR = size.minDimension * 0.45f
+                val innerR = size.minDimension * 0.28f
 
-                // Outer tachometer sweep track (260° arc)
-                val startAngle = 140f
-                val totalSweep = 260f
-
+                // Track arc
                 drawArc(
                     color = KineticColors.ElevatedGlass,
-                    startAngle = startAngle,
-                    sweepAngle = totalSweep,
+                    startAngle = 135f,
+                    sweepAngle = 270f,
                     useCenter = false,
                     topLeft = Offset(center.x - outerR, center.y - outerR),
                     size = Size(outerR * 2f, outerR * 2f),
-                    style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
                 )
 
-                // Active RPM sweep
-                val loadSweep = (flywheelState.normalizedLoad * totalSweep).coerceAtLeast(4f)
+                // Active load arc
                 drawArc(
-                    brush = Brush.sweepGradient(
-                        colors = listOf(
-                            KineticColors.AmberPrimary,
-                            KineticColors.AmberBright,
-                            KineticColors.CyanCompleted
-                        ),
-                        center = center
-                    ),
-                    startAngle = startAngle,
-                    sweepAngle = loadSweep,
+                    color = accent,
+                    startAngle = 135f,
+                    sweepAngle = (flywheelState.normalizedLoad * 270f).coerceAtLeast(4f),
                     useCenter = false,
                     topLeft = Offset(center.x - outerR, center.y - outerR),
                     size = Size(outerR * 2f, outerR * 2f),
-                    style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
                 )
 
-                // Perimeter graduation ticks
-                for (i in 0..24) {
-                    val deg = startAngle + (i / 24f) * totalSweep
-                    val rad = Math.toRadians(deg.toDouble())
-                    val isMajor = i % 6 == 0
-                    val r1 = outerR - if (isMajor) 14.dp.toPx() else 9.dp.toPx()
-                    val r2 = outerR - 5.dp.toPx()
-                    drawLine(
-                        color = if (isMajor) KineticColors.TextSecondary else KineticColors.SlateLocked,
-                        start = Offset(center.x + (r1 * cos(rad)).toFloat(), center.y + (r1 * sin(rad)).toFloat()),
-                        end = Offset(center.x + (r2 * cos(rad)).toFloat(), center.y + (r2 * sin(rad)).toFloat()),
-                        strokeWidth = if (isMajor) 2f else 1f
-                    )
-                }
-
-                // Rotating Machined Kinetic Rotor Assembly
+                // Quiet machined rotor spokes
                 rotate(degrees = rotorAngleDeg, pivot = center) {
                     drawCircle(
-                        color = KineticColors.CharcoalSurface,
-                        radius = rotorR,
-                        center = center
-                    )
-                    drawCircle(
-                        color = tierAccent.copy(alpha = 0.45f),
-                        radius = rotorR,
+                        color = KineticColors.BlueprintBorder,
+                        radius = innerR,
                         center = center,
-                        style = Stroke(width = 2.dp.toPx())
+                        style = Stroke(width = 1.5.dp.toPx())
                     )
-
-                    // 6 machined radial counterweights / spokes
-                    for (spoke in 0 until 6) {
-                        val rad = Math.toRadians((spoke * 60.0))
-                        val innerPt = Offset(
-                            center.x + (rotorR * 0.46f * cos(rad)).toFloat(),
-                            center.y + (rotorR * 0.46f * sin(rad)).toFloat()
-                        )
-                        val outerPt = Offset(
-                            center.x + (rotorR * 0.94f * cos(rad)).toFloat(),
-                            center.y + (rotorR * 0.94f * sin(rad)).toFloat()
-                        )
+                    for (i in 0 until 3) {
+                        val rad = Math.toRadians(i * 120.0)
                         drawLine(
-                            color = KineticColors.BlueprintBorder,
-                            start = innerPt,
-                            end = outerPt,
-                            strokeWidth = 5.dp.toPx(),
+                            color = KineticColors.TextMuted,
+                            start = center,
+                            end = Offset(
+                                center.x + (innerR * cos(rad)).toFloat(),
+                                center.y + (innerR * sin(rad)).toFloat()
+                            ),
+                            strokeWidth = 1.5.dp.toPx(),
                             cap = StrokeCap.Round
                         )
-                        // Luminous mass marker on every second counterweight
-                        if (spoke % 2 == 0) {
-                            drawCircle(
-                                color = tierAccent.copy(alpha = 0.85f),
-                                radius = 3.dp.toPx(),
-                                center = Offset(
-                                    center.x + (rotorR * 0.82f * cos(rad)).toFloat(),
-                                    center.y + (rotorR * 0.82f * sin(rad)).toFloat()
-                                )
-                            )
-                        }
                     }
                 }
-
-                // Stationary center telemetry bezel
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            KineticColors.Obsidian,
-                            KineticColors.CharcoalSurface
-                        ),
-                        center = center,
-                        radius = rotorR * 0.64f
-                    ),
-                    radius = rotorR * 0.64f,
-                    center = center
-                )
-                drawCircle(
-                    color = KineticColors.BlueprintBorder,
-                    radius = rotorR * 0.64f,
-                    center = center,
-                    style = Stroke(width = 1.5.dp.toPx())
-                )
-            }
-
-            // Center Monospace RPM Readout
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = flywheelState.currentRpm.roundToInt().toString(),
-                    style = MaterialTheme.typography.displayMedium,
-                    color = KineticColors.TextPrimary
-                )
-                Text(
-                    text = "RPM",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = KineticColors.TextMuted
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                KineticTelemetryTag(
-                    text = String.format("%.2fx", flywheelState.multiplier),
-                    accentColor = tierAccent
-                )
+                drawCircle(color = KineticColors.TextPrimary, radius = 3.dp.toPx(), center = center)
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.width(16.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            KineticTelemetryTag(
-                text = "REGIME · ${flywheelState.tier.label}",
-                accentColor = tierAccent
-            )
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "${flywheelState.currentRpm.roundToInt()} RPM",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = KineticColors.TextPrimary
+                )
+                KineticTelemetryTag(
+                    text = String.format("%.2fx · %s", flywheelState.multiplier, flywheelState.tier.label),
+                    accentColor = accent
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
             Text(
                 text = if (flywheelState.currentRpm > 0f) {
-                    "REST COAST: ${flywheelState.nextDayProjectedRpmIfSkipped.roundToInt()} RPM"
+                    "${flywheelState.activeDaysLast14} active days in the last 2 weeks. Taking a day off coasts gently to ${flywheelState.nextDayProjectedRpmIfSkipped.roundToInt()} RPM."
                 } else {
-                    "IGNITE TO SPIN UP"
+                    "Complete a focus session to build steady momentum — missed days never reset you to zero."
                 },
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = KineticColors.TextSecondary
             )
         }

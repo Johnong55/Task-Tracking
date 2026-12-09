@@ -33,9 +33,9 @@ object KineticSeedData {
         // Plan 1: Active Flagship Curriculum
         val planId = planDao.insertPlan(
             LearningPlanEntity(
-                title = "ANDROID SYSTEMS ARCHITECTURE",
+                title = "Android Systems Architecture",
                 targetGoal = "Master Kotlin Concurrency, Compose Internals & Offline-First Architecture",
-                accentHex = 0xFFF5A623L,
+                accentHex = 0xFFC8A97EL,
                 deadlineEpochDay = today.plusDays(24).toEpochDay(),
                 dailyBudgetMinutes = 75,
                 createdAtEpochMillis = nowMillis - 18L * 86_400_000L,
@@ -270,24 +270,24 @@ object KineticSeedData {
                 UnlockedRelicEntity(
                     planId = planId,
                     milestoneNodeId = n1,
-                    title = "COROUTINES CORE",
-                    inscription = "MILESTONE #1 · ANDROID SYSTEMS ARCHITECTURE · 1180 RPM",
+                    title = "Coroutines Core",
+                    inscription = "Android Systems Architecture · Milestone 1",
                     archetype = RelicArchetype.OCTAHEDRON_PRISM,
                     rarityTier = RelicTier.TEMPERED,
-                    primaryColorHex = 0xFFF5A623L,
-                    secondaryColorHex = 0xFF00E5C3L,
+                    primaryColorHex = 0xFFC8A97EL,
+                    secondaryColorHex = 0xFFD4D2CCL,
                     unlockedAtEpochMillis = nowMillis - 12L * 86_400_000L,
                     rpmAtUnlock = 1180
                 ),
                 UnlockedRelicEntity(
                     planId = planId,
                     milestoneNodeId = n4,
-                    title = "COMPOSE RUNTIME & CANVAS",
-                    inscription = "MILESTONE #4 · ANDROID SYSTEMS ARCHITECTURE · 1640 RPM",
+                    title = "Compose Runtime & Canvas",
+                    inscription = "Android Systems Architecture · Milestone 4",
                     archetype = RelicArchetype.CHRONO_ASTROLABE,
                     rarityTier = RelicTier.RESONANT,
-                    primaryColorHex = 0xFF00E5C3L,
-                    secondaryColorHex = 0xFF38BDF8L,
+                    primaryColorHex = 0xFF7FA38BL,
+                    secondaryColorHex = 0xFFB8C0BAL,
                     unlockedAtEpochMillis = nowMillis - 3L * 86_400_000L,
                     rpmAtUnlock = 1640
                 )

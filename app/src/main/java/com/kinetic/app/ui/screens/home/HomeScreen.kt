@@ -1,5 +1,7 @@
 package com.kinetic.app.ui.screens.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,10 +13,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,9 +32,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kinetic.app.domain.model.MilestoneNode
+import com.kinetic.app.domain.model.NodeType
 import com.kinetic.app.ui.components.MomentumFlywheelGauge
 import com.kinetic.app.ui.theme.BlueprintGridBackdrop
 import com.kinetic.app.ui.theme.BlueprintPanel
@@ -44,17 +57,18 @@ fun HomeScreen(
     onOpenRelics: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dateFormatter = DateTimeFormatter.ofPattern("MMM dd")
+    val todayLabel = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d"))
+    val shortDate = DateTimeFormatter.ofPattern("MMM d")
 
     Box(modifier = Modifier.fillMaxSize()) {
         BlueprintGridBackdrop()
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Top Telemetry Header
+            // Calm Editorial Header
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -63,197 +77,165 @@ fun HomeScreen(
                 ) {
                     Column {
                         Text(
-                            text = "KINETIC // COMMAND",
+                            text = todayLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = KineticColors.AmberPrimary
+                            color = KineticColors.TextSecondary
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Momentum Control",
+                            text = "Today",
                             style = MaterialTheme.typography.headlineMedium,
                             color = KineticColors.TextPrimary
                         )
                     }
-                    KineticTactileButton(
-                        label = "+ PLAN",
-                        accentColor = KineticColors.CyanCompleted,
-                        onClick = onOpenBuilder
-                    )
-                }
-            }
-
-            // Primary Hero: The Momentum Flywheel Panel
-            item {
-                BlueprintPanel(
-                    borderColor = KineticColors.AmberPrimary.copy(alpha = 0.45f),
-                    accentReticleColor = KineticColors.AmberPrimary
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "MOMENTUM FLYWHEEL",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = KineticColors.TextSecondary
-                            )
-                            Text(
-                                text = "${state.flywheel.activeDaysLast14}/14D ACTIVE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = KineticColors.CyanCompleted
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        MomentumFlywheelGauge(flywheelState = state.flywheel)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(KineticColors.CharcoalSurface)
+                            .border(1.dp, KineticColors.BlueprintBorder, RoundedCornerShape(10.dp))
+                            .clickable(onClick = onOpenBuilder)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "New plan",
+                            tint = KineticColors.TextPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "New plan",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = KineticColors.TextPrimary
+                        )
                     }
                 }
             }
 
-            // Today's Next Unlocked Node Launchpad
+            // Daily Goal + Compact Momentum Summary
             item {
-                val nextNode = state.nextNode
-                val activePlan = state.activeBundle?.plan
-                BlueprintPanel(
-                    borderColor = KineticColors.CyanCompleted.copy(alpha = 0.45f),
-                    accentReticleColor = KineticColors.CyanCompleted
-                ) {
+                val dailyBudget = state.activeBundle?.plan?.dailyBudgetMinutes ?: 60
+                val budgetProgress = (state.todayFocusedMinutes.toFloat() / dailyBudget.coerceAtLeast(1))
+                    .coerceIn(0f, 1f)
+
+                BlueprintPanel {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            KineticTelemetryTag(
-                                text = if (nextNode != null) "NEXT UNLOCKED NODE" else "CIRCUIT COMPLETE",
-                                accentColor = KineticColors.CyanCompleted
-                            )
-                            if (nextNode != null) {
-                                Text(
-                                    text = "${nextNode.estimatedMinutes} MIN EST.",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = KineticColors.AmberPrimary
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text(
-                            text = nextNode?.title ?: "Every node in this plan is illuminated",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = KineticColors.TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = nextNode?.description
-                                ?: "Create a new learning blueprint or review your analytics dashboard.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = KineticColors.TextSecondary
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            KineticTactileButton(
-                                label = "IGNITE FOCUS",
-                                leadingGlyph = "▶",
-                                accentColor = KineticColors.AmberPrimary,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    onLaunchFocus(
-                                        nextNode?.id,
-                                        nextNode?.estimatedMinutes ?: activePlan?.dailyBudgetMinutes ?: 25
-                                    )
-                                }
-                            )
-                            KineticTactileButton(
-                                label = "NODE MAP",
-                                leadingGlyph = "◈",
-                                accentColor = KineticColors.CyanCompleted,
-                                onClick = onOpenRoadmap
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Bento Telemetry Strip: Today's Budget + Relic Vault Shortcut
-            item {
-                val dailyBudget = state.activeBundle?.plan?.dailyBudgetMinutes ?: 60
-                val budgetProgress = (state.todayFocusedMinutes.toFloat() / dailyBudget.coerceAtLeast(1))
-                    .coerceIn(0f, 1f)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BlueprintPanel(modifier = Modifier.weight(1f)) {
-                        Column {
                             Text(
-                                text = "DAILY BUDGET",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = KineticColors.TextMuted
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "${state.todayFocusedMinutes} / ${dailyBudget}M",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = KineticColors.AmberBright
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            LinearProgressIndicator(
-                                progress = { budgetProgress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(5.dp),
-                                color = KineticColors.AmberPrimary,
-                                trackColor = KineticColors.SlateLockedFill,
-                                strokeCap = StrokeCap.Round
-                            )
-                        }
-                    }
-
-                    BlueprintPanel(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onOpenRelics),
-                        accentReticleColor = KineticColors.CyanCompleted
-                    ) {
-                        Column {
-                            Text(
-                                text = "3D RELIC VAULT",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = KineticColors.TextMuted
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "${state.totalRelicsCount} FORGED",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = KineticColors.CyanCompleted
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "TILT TO INSPECT →",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "Daily study goal",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = KineticColors.TextSecondary
                             )
+                            Text(
+                                text = "${state.todayFocusedMinutes} / $dailyBudget min",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = KineticColors.TextPrimary
+                            )
                         }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { budgetProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            color = KineticColors.AmberPrimary,
+                            trackColor = KineticColors.ElevatedGlass,
+                            strokeCap = StrokeCap.Round
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(color = KineticColors.BlueprintBorder, thickness = 1.dp)
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        MomentumFlywheelGauge(flywheelState = state.flywheel)
                     }
                 }
             }
 
-            // Active Blueprint Selector Deck
+            // Directly Trackable Task Queue (1-tap Complete + 1-tap Focus)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Ready to study",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = KineticColors.TextPrimary
+                    )
+                    Text(
+                        text = "Full plan →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = KineticColors.TextSecondary,
+                        modifier = Modifier.clickable(onClick = onOpenRoadmap)
+                    )
+                }
+            }
+
+            if (state.unlockedTasks.isEmpty()) {
+                item {
+                    BlueprintPanel {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "All tasks completed",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = KineticColors.CyanCompleted
+                            )
+                            Text(
+                                text = "You have finished every step in this plan. Start a new curriculum or run an open focus session.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = KineticColors.TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            KineticTactileButton(
+                                label = "Start open focus session",
+                                onClick = { onLaunchFocus(null, 25) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(state.unlockedTasks, key = { it.id }) { task ->
+                    TodayTaskRow(
+                        task = task,
+                        shortDate = shortDate,
+                        onComplete = { viewModel.completeTask(task.id) },
+                        onFocus = { onLaunchFocus(task.id, task.estimatedMinutes) }
+                    )
+                }
+            }
+
+            // Active Plans Overview
             if (state.allBundles.isNotEmpty()) {
                 item {
-                    Text(
-                        text = "CURRICULUM BLUEPRINTS",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = KineticColors.TextSecondary
-                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Your plans",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = KineticColors.TextPrimary
+                        )
+                        Text(
+                            text = "${state.totalRelicsCount} badges",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = KineticColors.TextSecondary,
+                            modifier = Modifier.clickable(onClick = onOpenRelics)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(10.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(state.allBundles, key = { it.plan.id }) { bundle ->
@@ -262,10 +244,10 @@ fun HomeScreen(
                                 .coerceAtLeast(0L)
                             BlueprintPanel(
                                 modifier = Modifier
-                                    .width(260.dp)
+                                    .width(256.dp)
                                     .clickable { viewModel.selectActivePlan(bundle.plan.id) },
                                 borderColor = if (isSelected) {
-                                    KineticColors.AmberPrimary
+                                    KineticColors.AmberPrimary.copy(alpha = 0.7f)
                                 } else {
                                     KineticColors.BlueprintBorder
                                 }
@@ -273,10 +255,11 @@ fun HomeScreen(
                                 Column {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         KineticTelemetryTag(
-                                            text = if (isSelected) "ACTIVE" else "STANDBY",
+                                            text = if (isSelected) "Active" else "Saved",
                                             accentColor = if (isSelected) {
                                                 KineticColors.AmberPrimary
                                             } else {
@@ -284,12 +267,12 @@ fun HomeScreen(
                                             }
                                         )
                                         Text(
-                                            text = "DUE ${bundle.plan.deadline.format(dateFormatter).uppercase()} (${daysLeft}D)",
+                                            text = "${daysLeft}d left",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = KineticColors.TextSecondary
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
                                     Text(
                                         text = bundle.plan.title,
                                         style = MaterialTheme.typography.titleMedium,
@@ -298,18 +281,18 @@ fun HomeScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "${bundle.completedNodesCount}/${bundle.nodes.size} NODES ILLUMINATED",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KineticColors.CyanCompleted
+                                        text = "${bundle.completedNodesCount} of ${bundle.nodes.size} tasks done",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = KineticColors.TextSecondary
                                     )
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
                                     LinearProgressIndicator(
                                         progress = { bundle.progressFraction },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(4.dp),
                                         color = KineticColors.CyanCompleted,
-                                        trackColor = KineticColors.SlateLockedFill,
+                                        trackColor = KineticColors.ElevatedGlass,
                                         strokeCap = StrokeCap.Round
                                     )
                                 }
@@ -317,6 +300,87 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayTaskRow(
+    task: MilestoneNode,
+    shortDate: DateTimeFormatter,
+    onComplete: () -> Unit,
+    onFocus: () -> Unit
+) {
+    BlueprintPanel(
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 1-tap tactile check circle
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .border(1.8.dp, KineticColors.TextSecondary, CircleShape)
+                    .clickable(onClick = onComplete),
+                contentAlignment = Alignment.Center
+            ) {
+                if (task.nodeType == NodeType.MILESTONE) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(KineticColors.AmberPrimary)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = KineticColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = buildString {
+                        if (task.nodeType == NodeType.MILESTONE) append("Milestone · ")
+                        append("${task.estimatedMinutes} min")
+                        task.scheduledDate?.let { append(" · ${it.format(shortDate)}") }
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = KineticColors.TextSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            // 1-tap Start Focus icon button
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(KineticColors.PrimaryIvory)
+                    .clickable(onClick = onFocus)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = "Focus",
+                    tint = KineticColors.Obsidian,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Focus",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = KineticColors.Obsidian
+                )
             }
         }
     }
